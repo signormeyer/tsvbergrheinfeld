@@ -5,7 +5,14 @@
     "subtitle": "TSV Bergrheinfeld",
     "footer": "TSV Bergrheinfeld Handball © 2026"
   },
-  "roles": [],
+  "roles": [
+    {
+      "id": "eltern",
+      "name": "Eltern",
+      "salt": "01356ad9df5ed991",
+      "passwordHash": "b8251c9e810a546fb00ce8c22290b7caf60be1cb89f391f99069f2505f8ab8ad"
+    }
+  ],
   "sections": {
     "home": {
       "title": "Handball Navigator",
