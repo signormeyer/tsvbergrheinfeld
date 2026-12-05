@@ -1,0 +1,115 @@
+name: Sync OneDrive & Deploy Pages
+
+on:
+  push:
+    branches: ["main"]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare _site staging directory
+        run: |
+          mkdir -p _site/docs
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='_site' \
+            --exclude='*.md' \
+            --exclude='LICENSE*' \
+            ./ _site/
+
+      - name: Warn if RCLONE_CONFIG is not configured yet
+        if: secrets.RCLONE_CONFIG == ''
+        run: |
+          echo "::warning::Secret RCLONE_CONFIG ist noch nicht gesetzt. HTML-Dateien werden bereitgestellt, OneDrive-PDFs werden erst nach Einrichtung synchronisiert (siehe ONEDRIVE-SYNC.md)."
+
+      - name: Install rclone
+        if: secrets.RCLONE_CONFIG != ''
+        run: |
+          curl -fsSL -o /tmp/rclone.deb https://downloads.rclone.org/rclone-current-linux-amd64.deb
+          sudo dpkg -i /tmp/rclone.deb
+          rm -f /tmp/rclone.deb
+
+      - name: Sync PDFs from OneDrive into _site/docs
+        if: secrets.RCLONE_CONFIG != ''
+        env:
+          RCLONE_CONFIG: ${{ secrets.RCLONE_CONFIG }}
+          ONEDRIVE_SOURCE_PATH: ${{ vars.ONEDRIVE_SOURCE_PATH || 'onedrive:HandballNavigator' }}
+          GH_SECRETS_PAT: ${{ secrets.GH_SECRETS_PAT }}
+        run: |
+          set -euo pipefail
+          RCLONE_CONF="${RUNNER_TEMP}/rclone.conf"
+          trap 'rm -f "$RCLONE_CONF"' EXIT
+
+          python3 - "$RCLONE_CONF" <<'PY'
+          import base64, os, sys
+
+          out_path = sys.argv[1]
+          raw = os.environ["RCLONE_CONFIG"].strip()
+          if "[" in raw:
+              data = raw.encode("utf-8")
+              if not data.endswith(b"\n"):
+                  data += b"\n"
+          else:
+              data = base64.b64decode(raw, validate=True)
+
+          with open(out_path, "wb") as f:
+              f.write(data)
+          os.chmod(out_path, 0o600)
+          PY
+
+          HASH_BEFORE="$(sha256sum "$RCLONE_CONF" | awk '{print $1}')"
+
+          rclone copy "$ONEDRIVE_SOURCE_PATH" "_site/docs" \
+            --config "$RCLONE_CONF" \
+            --include "*.pdf" \
+            --include "*.PDF" \
+            --max-size 100M \
+            --transfers 4 \
+            --checkers 8 \
+            --stats-one-line \
+            -v
+
+          echo "Synchronisierte PDFs in _site/docs:"
+          ls -lh _site/docs
+
+          HASH_AFTER="$(sha256sum "$RCLONE_CONF" | awk '{print $1}')"
+          if [ -n "$GH_SECRETS_PAT" ] && [ "$HASH_BEFORE" != "$HASH_AFTER" ]; then
+            echo "OneDrive-Token wurde erneuert – aktualisiere Secret RCLONE_CONFIG..."
+            GH_TOKEN="$GH_SECRETS_PAT" gh secret set RCLONE_CONFIG --repo "${{ github.repository }}" < "$RCLONE_CONF"
+          fi
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
