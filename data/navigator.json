@@ -11,6 +11,12 @@
       "name": "Eltern",
       "salt": "01356ad9df5ed991",
       "passwordHash": "b8251c9e810a546fb00ce8c22290b7caf60be1cb89f391f99069f2505f8ab8ad"
+    },
+    {
+      "id": "trainer",
+      "name": "Trainer",
+      "salt": "6f289dec6a4fe4e1",
+      "passwordHash": "a957018d5cb55fa889b3d6e6ece035410a6518feca178fcb9ba8a08d17c874f3"
     }
   ],
   "sections": {
