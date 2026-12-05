@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TSV Bergrheinfeld - Dokumentviewer</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: #f4f7fb;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #003571;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topbar {
+    background-color: #003571;
+    color: white;
+    border-bottom: 4px solid #14A537;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 14px;
+    line-height: 1.2;
+    padding: 8px 12px;
+    border-radius: 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+
+  .btn:hover {
+    opacity: 0.9;
+  }
+
+  .btn-back {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .btn-download {
+    background-color: #14A537;
+    color: white;
+  }
+
+  .btn-download[hidden] {
+    display: none;
+  }
+
+  .label-short {
+    display: none;
+  }
+
+  .title {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .viewer-wrap {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    min-height: 0;
+    background-color: #f4f7fb;
+  }
+
+  .loading-msg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+    color: #003571;
+    font-weight: bold;
+    font-size: 15px;
+    z-index: 1;
+  }
+
+  .loading-msg[hidden] {
+    display: none;
+  }
+
+  #doc-frame {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: transparent;
+  }
+
+  #doc-frame[hidden] {
+    display: none;
+  }
+
+  .error-box {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .error-box[hidden] {
+    display: none;
+  }
+
+  .error-card {
+    background-color: white;
+    border-radius: 15px;
+    border-bottom: 4px solid #14A537;
+    padding: 20px 24px;
+    max-width: 460px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
+
+  .error-card h2 {
+    margin: 0 0 8px 0;
+    font-size: 18px;
+  }
+
+  .error-card p {
+    margin: 0 0 14px 0;
+    font-size: 14px;
+    color: #333333;
+    line-height: 1.4;
+  }
+
+  @media screen and (max-width: 420px) {
+    .title {
+      font-size: 14px;
+    }
+
+    .btn {
+      font-size: 13px;
+      padding: 8px 10px;
+    }
+
+    .label-full {
+      display: none;
+    }
+
+    .label-short {
+      display: inline;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a id="back-btn" class="btn btn-back" href="index.html">← Zurück</a>
+  <h1 id="doc-title" class="title">Dokument</h1>
+  <a id="download-btn" class="btn btn-download" target="_blank" rel="noopener" hidden>
+    <span class="label-full">⬇ Herunterladen</span>
+    <span class="label-short">⬇ PDF</span>
+  </a>
+</header>
+
+<main class="viewer-wrap">
+  <div id="loading-msg" class="loading-msg">Dokument wird geladen …</div>
+  <iframe id="doc-frame" title="Dokumentvorschau" allowfullscreen hidden></iframe>
+  <div id="error-box" class="error-box" hidden>
+    <div class="error-card">
+      <h2>Dokument konnte nicht geladen werden</h2>
+      <p id="error-text">Für diesen Aufruf wurde kein gültiger Dokument-Link angegeben.</p>
+      <a id="error-back-btn" class="btn btn-download" href="index.html">Zurück zur Übersicht</a>
+    </div>
+  </div>
+</main>
+
+<script>
+  // Zentrale Dokumentenliste: Neue PDFs einfach hier eintragen und über viewer.html?doc=<schluessel> verlinken.
+  // Hinweis für OneDrive:
+  // - embed:    Embed-Code-URL aus OneDrive ("Einbetten" -> src="...")
+  // - download: Öffentlicher Freigabelink ("Jeder mit dem Link kann anzeigen"), "&download=1" wird automatisch ergänzt.
+  const DOCUMENTS = {
+    trainingszeiten: {
+      title: "Trainingszeiten",
+      embed: "https://1drv.ms/b/c/A719BF133963DDC3/IQT_L-fjXH1NQpX2UmWrixY6AadUCqnbKFVN79PZv1GdbNg",
+      download: "https://1drv.ms/b/c/A719BF133963DDC3/IQD_L-fjXH1NQpX2UmWrixY6AerSKEV0aWitJ47L0UNi_bs?e=KVZY5i"
+    }
+  };
+
+  const ALLOWED_HOSTS = new Set(["1drv.ms", "onedrive.live.com"]);
+  const SAFE_PDF_RE = /^[A-Za-z0-9._/-]+\.pdf$/i;
+  const SAFE_HTML_RE = /^[A-Za-z0-9._/-]+\.html$/i;
+
+  function isSafeRelative(value, pattern) {
+    if (!value || value.startsWith("//") || value.startsWith("/") || value.includes("..")) {
+      return false;
+    }
+    return pattern.test(value);
+  }
+
+  function isAllowedUrl(url) {
+    if (!url || typeof url !== "string") return false;
+    const trimmed = url.trim();
+    if (isSafeRelative(trimmed, SAFE_PDF_RE)) {
+      return true;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === "https:" && ALLOWED_HOSTS.has(parsed.hostname.toLowerCase());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function isOneDriveUrl(url) {
+    try {
+      const parsed = new URL(url.trim());
+      return parsed.protocol === "https:" && ALLOWED_HOSTS.has(parsed.hostname.toLowerCase());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function toDownloadUrl(url) {
+    const trimmed = url.trim();
+    if (isOneDriveUrl(trimmed)) {
+      const parsed = new URL(trimmed);
+      parsed.searchParams.set("download", "1");
+      return { href: parsed.toString(), isLocal: false };
+    }
+    return { href: trimmed, isLocal: true };
+  }
+
+  (function initViewer() {
+    const params = new URLSearchParams(window.location.search);
+    const docKey = params.get("doc");
+    const entry = docKey && Object.prototype.hasOwnProperty.call(DOCUMENTS, docKey)
+      ? DOCUMENTS[docKey]
+      : null;
+
+    const rawTitle = (entry && entry.title) || params.get("title") || "Dokument";
+    const rawEmbed = (entry && entry.embed) || params.get("embed") || "";
+    const rawDownload = (entry && entry.download) || params.get("download") || "";
+    const rawBack = params.get("back") || "";
+
+    const backHref = isSafeRelative(rawBack.trim(), SAFE_HTML_RE) ? rawBack.trim() : "index.html";
+
+    const backBtn = document.getElementById("back-btn");
+    const errorBackBtn = document.getElementById("error-back-btn");
+    backBtn.href = backHref;
+    errorBackBtn.href = backHref;
+
+    backBtn.addEventListener("click", function (event) {
+      if (document.referrer) {
+        try {
+          const refUrl = new URL(document.referrer);
+          if (refUrl.origin === window.location.origin && window.history.length > 1) {
+            event.preventDefault();
+            window.history.back();
+          }
+        } catch (_) {
+          // Fallback auf backHref
+        }
+      }
+    });
+
+    const titleEl = document.getElementById("doc-title");
+    titleEl.textContent = rawTitle;
+    document.title = rawTitle + " - TSV Bergrheinfeld";
+
+    const downloadBtn = document.getElementById("download-btn");
+    if (isAllowedUrl(rawDownload)) {
+      const dl = toDownloadUrl(rawDownload);
+      downloadBtn.href = dl.href;
+      if (dl.isLocal) {
+        downloadBtn.setAttribute("download", "");
+      }
+      downloadBtn.hidden = false;
+    }
+
+    const frame = document.getElementById("doc-frame");
+    const loadingMsg = document.getElementById("loading-msg");
+    const errorBox = document.getElementById("error-box");
+
+    if (!isAllowedUrl(rawEmbed)) {
+      loadingMsg.hidden = true;
+      errorBox.hidden = false;
+      return;
+    }
+
+    frame.addEventListener("load", function () {
+      loadingMsg.hidden = true;
+    });
+
+    frame.src = rawEmbed.trim();
+    frame.hidden = false;
+  })();
+</script>
+
+</body>
+</html>
