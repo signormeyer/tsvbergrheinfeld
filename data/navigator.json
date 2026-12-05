@@ -17,6 +17,12 @@
       "name": "Trainer",
       "salt": "6f289dec6a4fe4e1",
       "passwordHash": "a957018d5cb55fa889b3d6e6ece035410a6518feca178fcb9ba8a08d17c874f3"
+    },
+    {
+      "id": "vereinsmitglieder",
+      "name": "Vereinsmitglieder",
+      "salt": "fcfb3bfed71f84b6",
+      "passwordHash": "051d13d1127d8263f76060af2d9e7b748605d930b47dfb8b6e78d1ffee9896d2"
     }
   ],
   "sections": {
@@ -30,7 +36,7 @@
           "id": "home-vereinsbereich",
           "label": "Vereinsbereich",
           "type": "section",
-          "role": "trainer",
+          "role": "vereinsmitglieder",
           "target": "vereinsbereich"
         },
         {
