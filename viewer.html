@@ -191,7 +191,7 @@
 <header class="topbar">
   <a id="back-btn" class="btn btn-back" href="index.html">← Zurück</a>
   <h1 id="doc-title" class="title">Dokument</h1>
-  <a id="download-btn" class="btn btn-download" target="_blank" rel="noopener" hidden>
+  <a id="download-btn" class="btn btn-download" rel="noopener" hidden>
     <span class="label-full">⬇ Herunterladen</span>
     <span class="label-short">⬇ PDF</span>
   </a>
@@ -212,19 +212,20 @@
 <script>
   // Zentrale Dokumentenliste: Neue PDFs einfach hier eintragen und über viewer.html?doc=<schluessel> verlinken.
   // Hinweis für OneDrive:
-  // - embed:    Embed-Code-URL aus OneDrive ("Einbetten" -> src="...")
-  // - download: Öffentlicher Freigabelink ("Jeder mit dem Link kann anzeigen"), "&download=1" wird automatisch ergänzt.
+  // - embed:    Embed-URL aus OneDrive ("Einbetten" -> src="...", z. B. https://1drv.ms/b/c/...)
+  //             Die direkte Download-URL wird daraus automatisch erzeugt.
+  // - download: (Optional) Eigener Download-Link, falls abweichend vom Embed-Link.
   const DOCUMENTS = {
     trainingszeiten: {
       title: "Trainingszeiten",
-      embed: "https://1drv.ms/b/c/A719BF133963DDC3/IQT_L-fjXH1NQpX2UmWrixY6AadUCqnbKFVN79PZv1GdbNg",
-      download: "https://1drv.ms/b/c/A719BF133963DDC3/IQD_L-fjXH1NQpX2UmWrixY6AerSKEV0aWitJ47L0UNi_bs?e=KVZY5i"
+      embed: "https://1drv.ms/b/c/A719BF133963DDC3/IQT_L-fjXH1NQpX2UmWrixY6AadUCqnbKFVN79PZv1GdbNg"
     }
   };
 
   const ALLOWED_HOSTS = new Set(["1drv.ms", "onedrive.live.com"]);
   const SAFE_PDF_RE = /^[A-Za-z0-9._/-]+\.pdf$/i;
   const SAFE_HTML_RE = /^[A-Za-z0-9._/-]+\.html$/i;
+  const ONEDRIVE_SHORTLINK_RE = /^\/[a-z]\/c\/([A-Fa-f0-9]+)\/([A-Za-z0-9_-]+)\/?$/;
 
   function isSafeRelative(value, pattern) {
     if (!value || value.startsWith("//") || value.startsWith("/") || value.includes("..")) {
@@ -256,8 +257,71 @@
     }
   }
 
+  function toBase64Url(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) {
+      bin += String.fromCharCode(bytes[i]);
+    }
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function decodeBase64UrlBytes(token) {
+    const b64 = token.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+    const bin = atob(padded);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  function extractGuidLe(bytes, offset) {
+    const order = [3, 2, 1, 0, -1, 5, 4, -1, 7, 6, -1, 8, 9, -1, 10, 11, 12, 13, 14, 15];
+    let out = "";
+    for (let i = 0; i < order.length; i++) {
+      const idx = order[i];
+      if (idx === -1) {
+        out += "-";
+      } else {
+        out += bytes[offset + idx].toString(16).padStart(2, "0");
+      }
+    }
+    return out;
+  }
+
+  function buildOneDriveDirectDownloadUrl(url) {
+    try {
+      const trimmed = url.trim();
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "https:" || parsed.hostname.toLowerCase() !== "1drv.ms") {
+        return null;
+      }
+      const match = parsed.pathname.match(ONEDRIVE_SHORTLINK_RE);
+      if (!match) {
+        return null;
+      }
+      const cid = match[1];
+      const token = match[2];
+      const bytes = decodeBase64UrlBytes(token);
+      if (bytes.length < 18) {
+        return null;
+      }
+      const uniqueId = extractGuidLe(bytes, 2);
+      const redeem = toBase64Url(trimmed);
+      return `https://onedrive.live.com/personal/${cid}/_layouts/15/download.aspx?UniqueId=${uniqueId}&redeem=${redeem}`;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function toDownloadUrl(url) {
     const trimmed = url.trim();
+    const directUrl = buildOneDriveDirectDownloadUrl(trimmed);
+    if (directUrl) {
+      return { href: directUrl, isLocal: false };
+    }
     if (isOneDriveUrl(trimmed)) {
       const parsed = new URL(trimmed);
       parsed.searchParams.set("download", "1");
@@ -304,8 +368,11 @@
     document.title = rawTitle + " - TSV Bergrheinfeld";
 
     const downloadBtn = document.getElementById("download-btn");
-    if (isAllowedUrl(rawDownload)) {
-      const dl = toDownloadUrl(rawDownload);
+    const downloadSource = isAllowedUrl(rawDownload)
+      ? rawDownload
+      : (isAllowedUrl(rawEmbed) ? rawEmbed : "");
+    if (downloadSource) {
+      const dl = toDownloadUrl(downloadSource);
       downloadBtn.href = dl.href;
       if (dl.isLocal) {
         downloadBtn.setAttribute("download", "");
