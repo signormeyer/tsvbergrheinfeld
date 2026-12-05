@@ -34,26 +34,23 @@ jobs:
             --exclude='LICENSE*' \
             ./ _site/
 
-      - name: Warn if RCLONE_CONFIG is not configured yet
-        if: secrets.RCLONE_CONFIG == ''
-        run: |
-          echo "::warning::Secret RCLONE_CONFIG ist noch nicht gesetzt. HTML-Dateien werden bereitgestellt, OneDrive-PDFs werden erst nach Einrichtung synchronisiert (siehe ONEDRIVE-SYNC.md)."
-
-      - name: Install rclone
-        if: secrets.RCLONE_CONFIG != ''
-        run: |
-          curl -fsSL -o /tmp/rclone.deb https://downloads.rclone.org/rclone-current-linux-amd64.deb
-          sudo dpkg -i /tmp/rclone.deb
-          rm -f /tmp/rclone.deb
-
       - name: Sync PDFs from OneDrive into _site/docs
-        if: secrets.RCLONE_CONFIG != ''
         env:
           RCLONE_CONFIG: ${{ secrets.RCLONE_CONFIG }}
           ONEDRIVE_SOURCE_PATH: ${{ vars.ONEDRIVE_SOURCE_PATH || 'onedrive:HandballNavigator' }}
           GH_SECRETS_PAT: ${{ secrets.GH_SECRETS_PAT }}
         run: |
           set -euo pipefail
+
+          if [ -z "$RCLONE_CONFIG" ]; then
+            echo "::warning::Secret RCLONE_CONFIG ist noch nicht gesetzt. HTML-Dateien werden bereitgestellt, OneDrive-PDFs werden erst nach Einrichtung synchronisiert (siehe ONEDRIVE-SYNC.md)."
+            exit 0
+          fi
+
+          curl -fsSL -o /tmp/rclone.deb https://downloads.rclone.org/rclone-current-linux-amd64.deb
+          sudo dpkg -i /tmp/rclone.deb
+          rm -f /tmp/rclone.deb
+
           RCLONE_CONF="${RUNNER_TEMP}/rclone.conf"
           trap 'rm -f "$RCLONE_CONF"' EXIT
 
