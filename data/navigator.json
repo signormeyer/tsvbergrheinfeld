@@ -37,6 +37,14 @@
           "label": "Elternbereich",
           "type": "section",
           "target": "elternbereich"
+        },
+        {
+          "id": "home-test-passwortgeschuetzt-k0up",
+          "label": "Test-Passwortgeschützt",
+          "type": "document",
+          "role": "eltern",
+          "file": "docs/Einwilligung zur Verwendung von Fotoaufnahmen.pdf",
+          "viewerTitle": "Test-Passwortgeschützt"
         }
       ]
     },
