@@ -30,6 +30,7 @@ jobs:
             --exclude='.git' \
             --exclude='.github' \
             --exclude='_site' \
+            --exclude='uploads' \
             --exclude='*.md' \
             --exclude='LICENSE*' \
             ./ _site/
@@ -91,6 +92,79 @@ jobs:
             echo "OneDrive-Token wurde erneuert – aktualisiere Secret RCLONE_CONFIG..."
             GH_TOKEN="$GH_SECRETS_PAT" gh secret set RCLONE_CONFIG --repo "${{ github.repository }}" < "$RCLONE_CONF"
           fi
+
+      - name: Merge uploads, generate files.json & write summary
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os, shutil, urllib.parse
+
+          docs_dir = "_site/docs"
+          uploads_dir = "uploads"
+          base_url = "https://signormeyer.github.io/tsvbergrheinfeld"
+
+          sources = {}
+          if os.path.isdir(docs_dir):
+              for name in os.listdir(docs_dir):
+                  if name == "files.json":
+                      continue
+                  if os.path.isfile(os.path.join(docs_dir, name)):
+                      sources[name] = "onedrive"
+
+          if os.path.isdir(uploads_dir):
+              for name in os.listdir(uploads_dir):
+                  src = os.path.join(uploads_dir, name)
+                  if os.path.isfile(src):
+                      shutil.copy2(src, os.path.join(docs_dir, name))
+                      sources[name] = "upload"
+
+          files = []
+          for name in sorted(sources.keys(), key=lambda s: s.lower()):
+              full = os.path.join(docs_dir, name)
+              if os.path.isfile(full):
+                  files.append({
+                      "name": name,
+                      "path": f"docs/{name}",
+                      "size": os.path.getsize(full),
+                      "source": sources[name],
+                  })
+
+          manifest = {
+              "generatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "files": files,
+          }
+          with open(os.path.join(docs_dir, "files.json"), "w", encoding="utf-8") as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+
+          def fmt_size(n):
+              if n < 1024:
+                  return f"{n} B"
+              if n < 1024 * 1024:
+                  return f"{n / 1024:.1f} KB"
+              return f"{n / (1024 * 1024):.1f} MB"
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              lines = [
+                  "## Synchronisierte Dokumente (`docs/`)",
+                  "",
+                  f"Insgesamt **{len(files)}** Datei(en):",
+                  "",
+                  "| Dateiname | Größe | Quelle | Direktlink |",
+                  "| :--- | ---: | :--- | :--- |",
+              ]
+              for item in files:
+                  name = item["name"]
+                  src_label = "Admin-Upload" if item["source"] == "upload" else "OneDrive-Sync"
+                  if name.lower().endswith(".pdf"):
+                      title = name[:-4]
+                      link = f"{base_url}/viewer.html?file={urllib.parse.quote(item['path'])}&title={urllib.parse.quote(title)}"
+                  else:
+                      link = f"{base_url}/docs/{urllib.parse.quote(name)}"
+                  lines.append(f"| `{name}` | {fmt_size(item['size'])} | {src_label} | [Öffnen]({link}) |")
+              with open(summary_path, "a", encoding="utf-8") as sf:
+                  sf.write("\n".join(lines) + "\n")
+          PY
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

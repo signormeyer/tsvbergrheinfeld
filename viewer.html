@@ -320,15 +320,15 @@
     }
   };
 
-  const SAFE_HTML_RE = /^[A-Za-z0-9._/-]+\.html$/i;
+  const SAFE_BACK_RE = /^(?:[A-Za-z0-9._/-]+\.html|index\.html\?page=[A-Za-z0-9_-]+)$/i;
 
-  function isSafeRelativeHtml(value) {
+  function isSafeRelativeBack(value) {
     if (!value || typeof value !== "string") return false;
     const trimmed = value.trim();
     if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("/") || trimmed.includes("..")) {
       return false;
     }
-    return SAFE_HTML_RE.test(trimmed);
+    return SAFE_BACK_RE.test(trimmed);
   }
 
   function isSafeRelativePdf(value) {
@@ -372,7 +372,7 @@
 
     const rawFile = (entry && entry.file) || params.get("file") || "";
     const rawBack = params.get("back") || "";
-    const backHref = isSafeRelativeHtml(rawBack) ? rawBack.trim() : "index.html";
+    const backHref = isSafeRelativeBack(rawBack) ? rawBack.trim() : "index.html";
 
     const backBtn = document.getElementById("back-btn");
     const errorBackBtn = document.getElementById("error-back-btn");

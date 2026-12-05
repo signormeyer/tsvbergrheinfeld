@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TSV Bergrheinfeld - Handball Navigator Admin</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 12px;
+    background-color: #f4f7fb;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #003571;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .header {
+    background-color: #003571;
+    color: white;
+    border-radius: 15px;
+    border-bottom: 4px solid #14A537;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .header-logo {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background-color: white;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .header-logo img {
+    width: 96%;
+    height: 96%;
+    object-fit: contain;
+  }
+
+  .header-brand h1 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .header-brand p {
+    margin: 3px 0 0 0;
+    font-size: 13px;
+    opacity: 0.88;
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .user-pill {
+    font-size: 13px;
+    font-weight: bold;
+    background-color: rgba(255, 255, 255, 0.14);
+    padding: 6px 10px;
+    border-radius: 999px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 0;
+    font-size: 14px;
+    font-weight: bold;
+    font-family: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    line-height: 1.2;
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .btn-primary {
+    background-color: #14A537;
+    color: white;
+  }
+
+  .btn-navy {
+    background-color: #003571;
+    color: white;
+  }
+
+  .btn-secondary {
+    background-color: #e4ecf6;
+    color: #003571;
+  }
+
+  .btn-ghost {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .btn-danger {
+    background-color: #fde8e8;
+    color: #b42318;
+  }
+
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+
+  .card {
+    background-color: white;
+    border-radius: 15px;
+    border-bottom: 4px solid #14A537;
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+
+  .card h2, .card h3 {
+    margin: 0 0 10px 0;
+  }
+
+  .muted {
+    color: #4b5d73;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .login-box {
+    max-width: 540px;
+    margin: 20px auto;
+  }
+
+  .field {
+    margin-bottom: 12px;
+  }
+
+  .field label {
+    display: block;
+    font-weight: bold;
+    font-size: 13px;
+    margin-bottom: 5px;
+  }
+
+  .input, .select, .textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border: 2px solid #c9d6e6;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #003571;
+    background-color: white;
+  }
+
+  .textarea {
+    min-height: 74px;
+    resize: vertical;
+  }
+
+  .input:focus, .select:focus, .textarea:focus {
+    outline: none;
+    border-color: #003571;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    margin: 10px 0;
+    cursor: pointer;
+  }
+
+  .checkbox-row input {
+    width: 17px;
+    height: 17px;
+  }
+
+  .status-banner {
+    padding: 11px 14px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    font-weight: bold;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .status-banner[hidden] {
+    display: none;
+  }
+
+  .status-info {
+    background-color: #e6f0fc;
+    color: #003571;
+    border: 1px solid #bfd4ef;
+  }
+
+  .status-success {
+    background-color: #e6f6ea;
+    color: #0f6d24;
+    border: 1px solid #a8dfb6;
+  }
+
+  .status-error {
+    background-color: #fde8e8;
+    color: #b42318;
+    border: 1px solid #f5bcbc;
+  }
+
+  .save-bar {
+    position: sticky;
+    top: 8px;
+    z-index: 30;
+    background-color: #fff6db;
+    border: 2px solid #eab308;
+    color: #6b4e00;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  }
+
+  .save-bar[hidden] {
+    display: none;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .tab-btn {
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 2px solid #c9d6e6;
+    background-color: white;
+    color: #003571;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .tab-btn.active {
+    background-color: #003571;
+    color: white;
+    border-color: #003571;
+  }
+
+  .row-between {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .item-row {
+    border: 1px solid #d5e1ef;
+    border-radius: 12px;
+    padding: 12px;
+    background-color: #fbfdff;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .item-info {
+    min-width: 200px;
+    flex: 1;
+  }
+
+  .item-title {
+    font-weight: bold;
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  .item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+    color: #4b5d73;
+    word-break: break-word;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: bold;
+    background-color: #e4ecf6;
+    color: #003571;
+  }
+
+  .badge-green {
+    background-color: #e6f6ea;
+    color: #0f6d24;
+  }
+
+  .badge-lock {
+    background-color: #fff3d6;
+    color: #805500;
+  }
+
+  .item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .upload-box {
+    border: 2px dashed #9cb4cf;
+    border-radius: 12px;
+    padding: 12px;
+    background-color: #f4f8fd;
+    margin-top: 8px;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 24, 54, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 100;
+    overflow-y: auto;
+  }
+
+  .modal-backdrop[hidden] {
+    display: none;
+  }
+
+  .modal-card {
+    background-color: white;
+    border-radius: 15px;
+    border-bottom: 4px solid #14A537;
+    padding: 20px;
+    width: 100%;
+    max-width: 540px;
+    max-height: 92vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  }
+
+  .modal-card h3 {
+    margin: 0 0 12px 0;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .inline-subcard {
+    background-color: #f4f7fb;
+    border: 1px solid #d5e1ef;
+    border-radius: 10px;
+    padding: 10px;
+    margin-top: 8px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  @media screen and (max-width: 680px) {
+    .grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="header">
+    <div class="header-brand">
+      <div class="header-logo">
+        <img src="assets/logo.png" alt="TSV Bergrheinfeld Handball">
+      </div>
+      <div>
+        <h1>Handball Navigator · Admin</h1>
+        <p>Kacheln, Unterbereiche, Dokumente &amp; Rollen verwalten</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="user-pill" class="user-pill" hidden></span>
+      <a class="btn btn-ghost btn-sm" href="index.html">Zur Seite</a>
+      <button id="logout-btn" class="btn btn-ghost btn-sm" type="button" hidden>Abmelden</button>
+    </div>
+  </header>
+
+  <div id="status-banner" class="status-banner status-info" hidden>
+    <span id="status-text"></span>
+    <a id="status-link" class="btn btn-navy btn-sm" href="https://github.com/signormeyer/tsvbergrheinfeld/actions" target="_blank" rel="noopener" hidden>Actions öffnen</a>
+  </div>
+
+  <!-- LOGIN VIEW -->
+  <section id="login-view" class="card login-box">
+    <h2>Anmeldung mit GitHub-Token</h2>
+    <p class="muted">
+      Melde dich mit einem persönlichen <strong>Fine-grained GitHub Token</strong> an. Das Token bleibt
+      ausschließlich lokal in diesem Browser gespeichert und wird niemals im Repository abgelegt.
+    </p>
+    <ol class="muted" style="padding-left: 18px; margin-bottom: 14px;">
+      <li>
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub-Token erstellen</a>
+        (Repository access: nur <strong>tsvbergrheinfeld</strong>)
+      </li>
+      <li>Unter <em>Repository permissions</em>: <strong>Contents → Read and write</strong> wählen</li>
+      <li>Erzeugtes Token hier einfügen und anmelden</li>
+    </ol>
+    <form id="login-form">
+      <div class="field">
+        <label for="token-input">GitHub Token</label>
+        <input id="token-input" class="input" type="password" autocomplete="off" placeholder="github_pat_..." required>
+      </div>
+      <label class="checkbox-row">
+        <input id="remember-token" type="checkbox" checked>
+        <span>Token in diesem Browser merken</span>
+      </label>
+      <div class="row-between" style="margin-top: 12px;">
+        <a class="btn btn-secondary" href="index.html">← Zurück zum Navigator</a>
+        <button id="login-submit" class="btn btn-primary" type="submit">Anmelden</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ADMIN APP -->
+  <main id="app-view" hidden>
+    <div id="save-bar" class="save-bar" hidden>
+      <span><strong>Ungespeicherte Änderungen:</strong> Änderungen werden nach dem Speichern in ca. 30–60 Sek. live.</span>
+      <div class="item-actions">
+        <button id="discard-btn" class="btn btn-secondary btn-sm" type="button">Verwerfen</button>
+        <button id="save-btn" class="btn btn-primary btn-sm" type="button">Änderungen auf GitHub speichern</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" type="button" data-tab="sections">Bereiche &amp; Kacheln</button>
+      <button class="tab-btn" type="button" data-tab="roles">Rollen &amp; Passwörter</button>
+      <button class="tab-btn" type="button" data-tab="docs">Dokumente (docs/)</button>
+    </div>
+
+    <!-- TAB 1: SECTIONS & TILES -->
+    <section id="tab-sections">
+      <div class="card">
+        <div class="row-between" style="margin-bottom: 12px;">
+          <div style="flex: 1; min-width: 220px;">
+            <label for="section-select" style="display:block; font-weight:bold; font-size:13px; margin-bottom:4px;">Aktiver Bereich</label>
+            <select id="section-select" class="select"></select>
+          </div>
+          <div class="item-actions" style="align-self: flex-end;">
+            <button id="new-section-btn" class="btn btn-navy btn-sm" type="button">+ Neuer Bereich</button>
+            <button id="delete-section-btn" class="btn btn-danger btn-sm" type="button">Bereich löschen</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="sec-title">Titel des Bereichs</label>
+            <input id="sec-title" class="input" type="text">
+          </div>
+          <div class="field">
+            <label for="sec-role">Passwortschutz für ganzen Bereich</label>
+            <select id="sec-role" class="select"></select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="sec-desc">Beschreibung</label>
+            <input id="sec-desc" class="input" type="text">
+          </div>
+          <div class="field">
+            <label for="sec-cols">Spaltenlayout</label>
+            <select id="sec-cols" class="select">
+              <option value="2">2 Spalten (Standard für Unterbereiche)</option>
+              <option value="1">1 Spalte (Standard für Startseite)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom: 12px;">
+          <h3 style="margin: 0;">Kacheln in diesem Bereich</h3>
+          <button id="add-tile-btn" class="btn btn-primary btn-sm" type="button">+ Neue Kachel</button>
+        </div>
+        <div id="tiles-list" class="item-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ROLES -->
+    <section id="tab-roles" hidden>
+      <div class="card">
+        <h3>Vorhandene Rollen</h3>
+        <p class="muted" style="margin-top: 0;">
+          Rollen schützen einzelne Kacheln oder ganze Unterbereiche mit einem gemeinsamen Passwort.
+          Im Repository wird nur ein gesalzener SHA-256-Hash gespeichert.
+        </p>
+        <div id="roles-list" class="item-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>+ Neue Rolle anlegen</h3>
+        <form id="add-role-form" class="grid-2">
+          <div class="field">
+            <label for="new-role-name">Rollenname (z. B. Trainer, Vorstand)</label>
+            <input id="new-role-name" class="input" type="text" placeholder="Trainer" required>
+          </div>
+          <div class="field">
+            <label for="new-role-pass">Passwort (mind. 4 Zeichen)</label>
+            <input id="new-role-pass" class="input" type="password" minlength="4" placeholder="Passwort" required>
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button class="btn btn-primary btn-sm" type="submit">Rolle anlegen</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: DOCS -->
+    <section id="tab-docs" hidden>
+      <div class="card">
+        <h3>Dokument direkt ins Repo hochladen (landet in <code>docs/</code>)</h3>
+        <p class="muted" style="margin-top: 0;">
+          Hochgeladene Dateien werden in <code>uploads/</code> im GitHub-Repo gespeichert und beim Deployment
+          zusammen mit den OneDrive-PDFs unter <code>docs/</code> veröffentlicht (max. 25 MB pro Upload).
+        </p>
+        <div class="row-between">
+          <input id="standalone-file-input" type="file" accept=".pdf,.PDF,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg">
+          <button id="standalone-upload-btn" class="btn btn-primary btn-sm" type="button">Datei hochladen</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom: 10px;">
+          <h3 style="margin: 0;">Verfügbare Dokumente unter <code>docs/</code></h3>
+          <button id="refresh-docs-btn" class="btn btn-secondary btn-sm" type="button">Liste aktualisieren</button>
+        </div>
+        <div id="docs-list" class="item-list"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- TILE MODAL -->
+<div id="tile-modal" class="modal-backdrop" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tile-modal-title">
+    <h3 id="tile-modal-title">Kachel bearbeiten</h3>
+    <form id="tile-form">
+      <div class="field">
+        <label for="tile-label">Titel der Kachel</label>
+        <input id="tile-label" class="input" type="text" required>
+      </div>
+      <div class="field">
+        <label for="tile-subtext">Untertext (optional, mehrzeilig möglich)</label>
+        <textarea id="tile-subtext" class="textarea" placeholder="z. B. folgt oder Zusatzhinweis"></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="tile-type">Aktion / Typ</label>
+          <select id="tile-type" class="select">
+            <option value="document">Dokument (PDF-Viewer / Datei)</option>
+            <option value="link">Externer Link / E-Mail</option>
+            <option value="section">Unterbereich öffnen</option>
+            <option value="placeholder">Platzhalter (nicht klickbar)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tile-role">Rolle / Passwortschutz</label>
+          <select id="tile-role" class="select"></select>
+        </div>
+      </div>
+
+      <!-- TYPE: DOCUMENT -->
+      <div id="type-doc-fields" class="field">
+        <label for="tile-doc-select">Dokument aus <code>docs/</code> wählen</label>
+        <select id="tile-doc-select" class="select"></select>
+        <div class="upload-box">
+          <label for="tile-file-upload" style="display:block; font-weight:bold; font-size:12px; margin-bottom:6px;">
+            Oder neue Datei direkt ins Repo hochladen (landet in <code>docs/</code>):
+          </label>
+          <div class="row-between">
+            <input id="tile-file-upload" type="file" accept=".pdf,.PDF,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" style="max-width: 100%;">
+            <button id="tile-upload-btn" class="btn btn-navy btn-sm" type="button">Hochladen</button>
+          </div>
+          <div id="tile-upload-status" class="muted" style="margin-top: 6px;"></div>
+        </div>
+      </div>
+
+      <!-- TYPE: LINK -->
+      <div id="type-link-fields" hidden>
+        <div class="field">
+          <label for="tile-url">Ziel-URL (<code>https://...</code> oder <code>mailto:...</code>)</label>
+          <input id="tile-url" class="input" type="text" placeholder="https://...">
+        </div>
+        <label class="checkbox-row">
+          <input id="tile-newtab" type="checkbox">
+          <span>In neuem Tab öffnen</span>
+        </label>
+      </div>
+
+      <!-- TYPE: SECTION -->
+      <div id="type-section-fields" hidden>
+        <div class="field">
+          <label for="tile-section-target">Ziel-Unterbereich</label>
+          <select id="tile-section-target" class="select"></select>
+        </div>
+        <div id="inline-new-section" class="inline-subcard" hidden>
+          <div class="field">
+            <label for="inline-sec-title">Name des neuen Unterbereichs</label>
+            <input id="inline-sec-title" class="input" type="text" placeholder="z. B. Trainerbereich">
+          </div>
+          <div class="field" style="margin-bottom: 0;">
+            <label for="inline-sec-desc">Beschreibung (optional)</label>
+            <input id="inline-sec-desc" class="input" type="text" placeholder="Unterlagen für Trainer">
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="tile-cancel-btn" class="btn btn-secondary" type="button">Abbrechen</button>
+        <button class="btn btn-primary" type="submit">Übernehmen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- NEW SECTION MODAL -->
+<div id="section-modal" class="modal-backdrop" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sec-modal-title">
+    <h3 id="sec-modal-title">+ Neuen Bereich anlegen</h3>
+    <form id="section-form">
+      <div class="field">
+        <label for="new-sec-title">Titel des Bereichs</label>
+        <input id="new-sec-title" class="input" type="text" placeholder="z. B. Trainerbereich" required>
+      </div>
+      <div class="field">
+        <label for="new-sec-desc">Beschreibung</label>
+        <input id="new-sec-desc" class="input" type="text" placeholder="Kurze Beschreibung für den Header">
+      </div>
+      <div class="field">
+        <label for="new-sec-role">Passwortschutz (optional)</label>
+        <select id="new-sec-role" class="select"></select>
+      </div>
+      <div class="modal-actions">
+        <button id="sec-cancel-btn" class="btn btn-secondary" type="button">Abbrechen</button>
+        <button class="btn btn-primary" type="submit">Bereich anlegen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ROLE PASSWORD CHANGE MODAL -->
+<div id="pass-modal" class="modal-backdrop" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <h3 id="pass-modal-title">Rollen-Passwort ändern</h3>
+    <form id="pass-form">
+      <div class="field">
+        <label for="pass-modal-input">Neues Passwort (mind. 4 Zeichen)</label>
+        <input id="pass-modal-input" class="input" type="password" minlength="4" required>
+      </div>
+      <div class="modal-actions">
+        <button id="pass-cancel-btn" class="btn btn-secondary" type="button">Abbrechen</button>
+        <button class="btn btn-primary" type="submit">Passwort setzen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="assets/auth.js"></script>
+<script>
+  (function initAdmin() {
+    "use strict";
+
+    const REPO_OWNER = "signormeyer";
+    const REPO_NAME = "tsvbergrheinfeld";
+    const CONFIG_PATH = "data/navigator.json";
+    const UPLOADS_DIR = "uploads";
+    const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+    const TOKEN_KEY = "tsv_admin_gh_token_v1";
+
+    const loginView = document.getElementById("login-view");
+    const appView = document.getElementById("app-view");
+    const loginForm = document.getElementById("login-form");
+    const tokenInput = document.getElementById("token-input");
+    const rememberTokenCb = document.getElementById("remember-token");
+    const loginSubmitBtn = document.getElementById("login-submit");
+
+    const userPill = document.getElementById("user-pill");
+    const logoutBtn = document.getElementById("logout-btn");
+    const statusBanner = document.getElementById("status-banner");
+    const statusText = document.getElementById("status-text");
+    const statusLink = document.getElementById("status-link");
+
+    const saveBar = document.getElementById("save-bar");
+    const saveBtn = document.getElementById("save-btn");
+    const discardBtn = document.getElementById("discard-btn");
+
+    const sectionSelect = document.getElementById("section-select");
+    const newSectionBtn = document.getElementById("new-section-btn");
+    const deleteSectionBtn = document.getElementById("delete-section-btn");
+    const secTitleInput = document.getElementById("sec-title");
+    const secRoleSelect = document.getElementById("sec-role");
+    const secDescInput = document.getElementById("sec-desc");
+    const secColsSelect = document.getElementById("sec-cols");
+    const addTileBtn = document.getElementById("add-tile-btn");
+    const tilesList = document.getElementById("tiles-list");
+
+    const rolesList = document.getElementById("roles-list");
+    const addRoleForm = document.getElementById("add-role-form");
+    const newRoleNameInput = document.getElementById("new-role-name");
+    const newRolePassInput = document.getElementById("new-role-pass");
+
+    const standaloneFileInput = document.getElementById("standalone-file-input");
+    const standaloneUploadBtn = document.getElementById("standalone-upload-btn");
+    const refreshDocsBtn = document.getElementById("refresh-docs-btn");
+    const docsList = document.getElementById("docs-list");
+
+    const tileModal = document.getElementById("tile-modal");
+    const tileModalTitle = document.getElementById("tile-modal-title");
+    const tileForm = document.getElementById("tile-form");
+    const tileLabelInput = document.getElementById("tile-label");
+    const tileSubtextInput = document.getElementById("tile-subtext");
+    const tileTypeSelect = document.getElementById("tile-type");
+    const tileRoleSelect = document.getElementById("tile-role");
+    const typeDocFields = document.getElementById("type-doc-fields");
+    const typeLinkFields = document.getElementById("type-link-fields");
+    const typeSectionFields = document.getElementById("type-section-fields");
+    const tileDocSelect = document.getElementById("tile-doc-select");
+    const tileFileUpload = document.getElementById("tile-file-upload");
+    const tileUploadBtn = document.getElementById("tile-upload-btn");
+    const tileUploadStatus = document.getElementById("tile-upload-status");
+    const tileUrlInput = document.getElementById("tile-url");
+    const tileNewTabCb = document.getElementById("tile-newtab");
+    const tileSectionTarget = document.getElementById("tile-section-target");
+    const inlineNewSection = document.getElementById("inline-new-section");
+    const inlineSecTitle = document.getElementById("inline-sec-title");
+    const inlineSecDesc = document.getElementById("inline-sec-desc");
+    const tileCancelBtn = document.getElementById("tile-cancel-btn");
+
+    const sectionModal = document.getElementById("section-modal");
+    const sectionForm = document.getElementById("section-form");
+    const newSecTitleInput = document.getElementById("new-sec-title");
+    const newSecDescInput = document.getElementById("new-sec-desc");
+    const newSecRoleSelect = document.getElementById("new-sec-role");
+    const secCancelBtn = document.getElementById("sec-cancel-btn");
+
+    const passModal = document.getElementById("pass-modal");
+    const passModalTitle = document.getElementById("pass-modal-title");
+    const passForm = document.getElementById("pass-form");
+    const passModalInput = document.getElementById("pass-modal-input");
+    const passCancelBtn = document.getElementById("pass-cancel-btn");
+
+    let ghToken = "";
+    let ghUser = "";
+    let config = null;
+    let savedSnapshot = "";
+    let activeSectionId = "home";
+    let editingTileIndex = -1;
+    let editingRoleId = "";
+    let docEntries = [];
+
+    function showStatus(msg, kind, showActionsLink) {
+      statusText.textContent = msg;
+      statusBanner.className = "status-banner status-" + (kind || "info");
+      statusLink.hidden = !showActionsLink;
+      statusBanner.hidden = false;
+    }
+
+    function hideStatus() {
+      statusBanner.hidden = true;
+    }
+
+    function loadStoredToken() {
+      try {
+        return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function storeToken(token, remember) {
+      try {
+        localStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem(TOKEN_KEY);
+        if (remember) {
+          localStorage.setItem(TOKEN_KEY, token);
+        } else {
+          sessionStorage.setItem(TOKEN_KEY, token);
+        }
+      } catch (_) {}
+    }
+
+    function clearStoredToken() {
+      try {
+        localStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem(TOKEN_KEY);
+      } catch (_) {}
+    }
+
+    function bytesToBase64(bytes) {
+      const chunkSize = 0x8000;
+      const chunks = [];
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        const sub = bytes.subarray(i, i + chunkSize);
+        chunks.push(String.fromCharCode.apply(null, sub));
+      }
+      return btoa(chunks.join(""));
+    }
+
+    function utf8ToBase64(str) {
+      return bytesToBase64(new TextEncoder().encode(str));
+    }
+
+    function base64ToUtf8(b64) {
+      const clean = b64.replace(/\s+/g, "");
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    function encodeGitHubPath(path) {
+      return path.split("/").map(encodeURIComponent).join("/");
+    }
+
+    async function ghApi(endpoint, options) {
+      const opts = options || {};
+      const headers = Object.assign({
+        "Accept": "application/vnd.github+json",
+        "Authorization": "Bearer " + ghToken
+      }, opts.headers || {});
+
+      const resp = await fetch("https://api.github.com" + endpoint, Object.assign({}, opts, { headers: headers }));
+      const text = await resp.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch (_) {}
+      if (!resp.ok) {
+        const msg = (data && data.message) ? data.message : ("HTTP " + resp.status);
+        const err = new Error(msg);
+        err.status = resp.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function slugify(label, existingMap) {
+      let base = String(label || "bereich")
+        .toLowerCase()
+        .replace(/ä/g, "ae")
+        .replace(/ö/g, "oe")
+        .replace(/ü/g, "ue")
+        .replace(/ß/g, "ss")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      if (!base) base = "bereich";
+      let candidate = base;
+      let counter = 2;
+      while (existingMap && Object.prototype.hasOwnProperty.call(existingMap, candidate)) {
+        candidate = base + "-" + counter++;
+      }
+      return candidate;
+    }
+
+    function formatBytes(bytes) {
+      const n = Number(bytes || 0);
+      if (n < 1024) return n + " B";
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+      return (n / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function sanitizeFilename(name) {
+      return String(name || "")
+        .replace(/[/\\:?#<>"']/g, "_")
+        .trim();
+    }
+
+    function hasUnsavedChanges() {
+      if (!config) return false;
+      return JSON.stringify(config) !== savedSnapshot;
+    }
+
+    function updateSaveBar() {
+      saveBar.hidden = !hasUnsavedChanges();
+    }
+
+    async function fetchDocumentsCatalog() {
+      const map = new Map();
+
+      try {
+        const resp = await fetch("docs/files.json", { cache: "no-cache" });
+        if (resp.ok) {
+          const payload = await resp.json();
+          (Array.isArray(payload.files) ? payload.files : []).forEach(function (item) {
+            if (item && item.path) {
+              map.set(item.path, {
+                name: item.name,
+                path: item.path,
+                size: item.size || 0,
+                source: item.source || "onedrive"
+              });
+            }
+          });
+        }
+      } catch (_) {}
+
+      try {
+        const uploads = await ghApi("/repos/" + REPO_OWNER + "/" + REPO_NAME + "/contents/" + UPLOADS_DIR);
+        if (Array.isArray(uploads)) {
+          uploads.forEach(function (item) {
+            if (item && item.type === "file" && item.name) {
+              const p = "docs/" + item.name;
+              map.set(p, {
+                name: item.name,
+                path: p,
+                size: item.size || 0,
+                source: "upload",
+                sha: item.sha
+              });
+            }
+          });
+        }
+      } catch (err) {
+        if (err.status !== 404) {
+          console.warn("Uploads listing failed:", err);
+        }
+      }
+
+      docEntries = Array.from(map.values()).sort(function (a, b) {
+        return a.name.localeCompare(b.name, "de");
+      });
+    }
+
+    async function uploadFileToRepo(file) {
+      if (!file) throw new Error("Keine Datei ausgewählt.");
+      if (file.size > MAX_UPLOAD_BYTES) {
+        throw new Error("Die Datei ist größer als 25 MB. Für sehr große Dateien bitte OneDrive verwenden.");
+      }
+
+      const cleanName = sanitizeFilename(file.name);
+      if (!cleanName) throw new Error("Ungültiger Dateiname.");
+
+      const repoPath = UPLOADS_DIR + "/" + cleanName;
+      let existingSha = null;
+      try {
+        const existing = await ghApi("/repos/" + REPO_OWNER + "/" + REPO_NAME + "/contents/" + encodeGitHubPath(repoPath));
+        if (existing && existing.sha) existingSha = existing.sha;
+      } catch (err) {
+        if (err.status !== 404) throw err;
+      }
+
+      const buf = await file.arrayBuffer();
+      const b64 = bytesToBase64(new Uint8Array(buf));
+      const body = {
+        message: "Upload document " + cleanName + " via admin panel",
+        content: b64
+      };
+      if (existingSha) body.sha = existingSha;
+
+      const res = await ghApi("/repos/" + REPO_OWNER + "/" + REPO_NAME + "/contents/" + encodeGitHubPath(repoPath), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+
+      const docPath = "docs/" + cleanName;
+      const existingIdx = docEntries.findIndex(function (d) { return d.path === docPath; });
+      const entry = {
+        name: cleanName,
+        path: docPath,
+        size: file.size,
+        source: "upload",
+        sha: res && res.content ? res.content.sha : existingSha
+      };
+      if (existingIdx >= 0) {
+        docEntries[existingIdx] = entry;
+      } else {
+        docEntries.push(entry);
+        docEntries.sort(function (a, b) { return a.name.localeCompare(b.name, "de"); });
+      }
+      return entry;
+    }
+
+    async function deleteUploadedFile(entry) {
+      if (!entry || entry.source !== "upload") return;
+      const repoPath = UPLOADS_DIR + "/" + entry.name;
+      let sha = entry.sha;
+      if (!sha) {
+        const cur = await ghApi("/repos/" + REPO_OWNER + "/" + REPO_NAME + "/contents/" + encodeGitHubPath(repoPath));
+        sha = cur.sha;
+      }
+      await ghApi("/repos/" + REPO_OWNER + "/" + REPO_NAME + "/contents/" + encodeGitHubPath(repoPath), {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: "Delete uploaded document " + entry.name + " via admin panel",
+          sha: sha
+        })
+      });
+      docEntries = docEntries.filter(function (d) { return d.path !== entry.path; });
+    }
+
+    function populateRoleSelect(selectEl, selectedRoleId) {
+      selectEl.innerHTML = "";
+      const emptyOpt = document.createElement("option");
+      emptyOpt.value = "";
+      emptyOpt.textContent = "Öffentlich (kein Passwort)";
+      selectEl.appendChild(emptyOpt);
+
+      (config.roles || []).forEach(function (role) {
+        const opt = document.createElement("option");
+        opt.value = role.id;
+        opt.textContent = "🔒 " + role.name;
+        selectEl.appendChild(opt);
+      });
+      selectEl.value = selectedRoleId || "";
+    }
+
+    function getRoleName(roleId) {
+      if (!roleId) return "";
+      const found = (config.roles || []).find(function (r) { return r.id === roleId; });
+      return found ? found.name : "";
+    }
+
+    function renderSectionEditor() {
+      if (!config || !config.sections) return;
+      const ids = Object.keys(config.sections);
+      if (!config.sections[activeSectionId]) {
+        activeSectionId = ids[0] || "home";
+      }
+
+      sectionSelect.innerHTML = "";
+      ids.forEach(function (id) {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = (config.sections[id].title || id) + " (" + id + ")";
+        sectionSelect.appendChild(opt);
+      });
+      sectionSelect.value = activeSectionId;
+
+      const sec = config.sections[activeSectionId];
+      secTitleInput.value = sec.title || "";
+      secDescInput.value = sec.description || "";
+      secColsSelect.value = String(sec.columns === 1 ? 1 : 2);
+      populateRoleSelect(secRoleSelect, sec.role || "");
+      deleteSectionBtn.disabled = activeSectionId === "home";
+
+      renderTilesList();
+      updateSaveBar();
+    }
+
+    function renderTilesList() {
+      const sec = config.sections[activeSectionId];
+      const tiles = Array.isArray(sec.tiles) ? sec.tiles : [];
+      tilesList.innerHTML = "";
+
+      if (!tiles.length) {
+        const p = document.createElement("p");
+        p.className = "muted";
+        p.textContent = "Noch keine Kacheln in diesem Bereich. Klicke auf „+ Neue Kachel“.";
+        tilesList.appendChild(p);
+        return;
+      }
+
+      const typeNames = {
+        section: "Unterbereich",
+        link: "Link",
+        document: "Dokument",
+        placeholder: "Platzhalter"
+      };
+
+      tiles.forEach(function (tile, idx) {
+        const row = document.createElement("div");
+        row.className = "item-row";
+
+        const info = document.createElement("div");
+        info.className = "item-info";
+
+        const title = document.createElement("div");
+        title.className = "item-title";
+        title.textContent = tile.label || "(Ohne Titel)";
+        info.appendChild(title);
+
+        const meta = document.createElement("div");
+        meta.className = "item-meta";
+
+        const typeBadge = document.createElement("span");
+        typeBadge.className = "badge";
+        typeBadge.textContent = typeNames[tile.type] || tile.type;
+        meta.appendChild(typeBadge);
+
+        if (tile.role) {
+          const roleName = getRoleName(tile.role);
+          if (roleName) {
+            const roleBadge = document.createElement("span");
+            roleBadge.className = "badge badge-lock";
+            roleBadge.textContent = "🔒 " + roleName;
+            meta.appendChild(roleBadge);
+          }
+        }
+
+        const detail = document.createElement("span");
+        if (tile.type === "section") {
+          const targetSec = config.sections[tile.target];
+          detail.textContent = "→ " + (targetSec ? targetSec.title : tile.target);
+        } else if (tile.type === "document") {
+          detail.textContent = tile.file || "";
+        } else if (tile.type === "link") {
+          detail.textContent = tile.url || "";
+        } else {
+          detail.textContent = tile.subtext || "folgt";
+        }
+        meta.appendChild(detail);
+        info.appendChild(meta);
+
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "btn btn-secondary btn-sm";
+        upBtn.textContent = "↑";
+        upBtn.disabled = idx === 0;
+        upBtn.addEventListener("click", function () {
+          const tmp = tiles[idx - 1];
+          tiles[idx - 1] = tiles[idx];
+          tiles[idx] = tmp;
+          renderTilesList();
+          updateSaveBar();
+        });
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "btn btn-secondary btn-sm";
+        downBtn.textContent = "↓";
+        downBtn.disabled = idx === tiles.length - 1;
+        downBtn.addEventListener("click", function () {
+          const tmp = tiles[idx + 1];
+          tiles[idx + 1] = tiles[idx];
+          tiles[idx] = tmp;
+          renderTilesList();
+          updateSaveBar();
+        });
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn btn-navy btn-sm";
+        editBtn.textContent = "Bearbeiten";
+        editBtn.addEventListener("click", function () {
+          openTileModal(idx);
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-danger btn-sm";
+        delBtn.textContent = "Löschen";
+        delBtn.addEventListener("click", function () {
+          if (!confirm('Kachel „' + (tile.label || "") + '“ wirklich löschen?')) return;
+          tiles.splice(idx, 1);
+          renderTilesList();
+          updateSaveBar();
+        });
+
+        actions.append(upBtn, downBtn, editBtn, delBtn);
+        row.append(info, actions);
+        tilesList.appendChild(row);
+      });
+    }
+
+    function countRoleUsage(roleId) {
+      let count = 0;
+      Object.values(config.sections || {}).forEach(function (sec) {
+        if (sec.role === roleId) count++;
+        (sec.tiles || []).forEach(function (t) {
+          if (t.role === roleId) count++;
+        });
+      });
+      return count;
+    }
+
+    function renderRolesList() {
+      const roles = Array.isArray(config.roles) ? config.roles : [];
+      rolesList.innerHTML = "";
+
+      if (!roles.length) {
+        const p = document.createElement("p");
+        p.className = "muted";
+        p.textContent = "Noch keine Rollen angelegt. Alle Bereiche und Kacheln sind aktuell öffentlich.";
+        rolesList.appendChild(p);
+        return;
+      }
+
+      roles.forEach(function (role) {
+        const row = document.createElement("div");
+        row.className = "item-row";
+
+        const info = document.createElement("div");
+        info.className = "item-info";
+        const title = document.createElement("div");
+        title.className = "item-title";
+        title.textContent = "🔒 " + role.name;
+        const meta = document.createElement("div");
+        meta.className = "item-meta";
+        meta.textContent = "ID: " + role.id + " · Verwendet in " + countRoleUsage(role.id) + " Bereich/en oder Kachel(n)";
+        info.append(title, meta);
+
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+
+        const passBtn = document.createElement("button");
+        passBtn.type = "button";
+        passBtn.className = "btn btn-navy btn-sm";
+        passBtn.textContent = "Passwort ändern";
+        passBtn.addEventListener("click", function () {
+          editingRoleId = role.id;
+          passModalTitle.textContent = "Passwort für „" + role.name + "“ ändern";
+          passModalInput.value = "";
+          passModal.hidden = false;
+          setTimeout(function () { passModalInput.focus(); }, 30);
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-danger btn-sm";
+        delBtn.textContent = "Löschen";
+        delBtn.addEventListener("click", function () {
+          if (!confirm('Rolle „' + role.name + '“ löschen? Geschützte Kacheln werden dadurch wieder öffentlich.')) return;
+          config.roles = config.roles.filter(function (r) { return r.id !== role.id; });
+          Object.values(config.sections || {}).forEach(function (sec) {
+            if (sec.role === role.id) sec.role = "";
+            (sec.tiles || []).forEach(function (t) {
+              if (t.role === role.id) delete t.role;
+            });
+          });
+          renderRolesList();
+          renderSectionEditor();
+        });
+
+        actions.append(passBtn, delBtn);
+        row.append(info, actions);
+        rolesList.appendChild(row);
+      });
+    }
+
+    function renderDocsList() {
+      docsList.innerHTML = "";
+      if (!docEntries.length) {
+        const p = document.createElement("p");
+        p.className = "muted";
+        p.textContent = "Noch keine Dokumente in docs/ gefunden.";
+        docsList.appendChild(p);
+        return;
+      }
+
+      docEntries.forEach(function (entry) {
+        const row = document.createElement("div");
+        row.className = "item-row";
+
+        const info = document.createElement("div");
+        info.className = "item-info";
+        const title = document.createElement("div");
+        title.className = "item-title";
+        title.textContent = entry.name;
+
+        const meta = document.createElement("div");
+        meta.className = "item-meta";
+        const srcBadge = document.createElement("span");
+        srcBadge.className = entry.source === "upload" ? "badge badge-green" : "badge";
+        srcBadge.textContent = entry.source === "upload" ? "Admin-Upload" : "OneDrive-Sync";
+        meta.appendChild(srcBadge);
+
+        const sizeSpan = document.createElement("span");
+        sizeSpan.textContent = formatBytes(entry.size) + " · " + entry.path;
+        meta.appendChild(sizeSpan);
+        info.append(title, meta);
+
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+
+        const openLink = document.createElement("a");
+        openLink.className = "btn btn-secondary btn-sm";
+        openLink.target = "_blank";
+        openLink.rel = "noopener";
+        if (window.NavigatorAuth.isPdfPath(entry.path)) {
+          openLink.href = "viewer.html?file=" + encodeURIComponent(entry.path) + "&title=" + encodeURIComponent(entry.name.replace(/\.pdf$/i, ""));
+          openLink.textContent = "Ansehen";
+        } else {
+          openLink.href = window.NavigatorAuth.encodeRelativePath(entry.path);
+          openLink.textContent = "Öffnen";
+        }
+        actions.appendChild(openLink);
+
+        if (entry.source === "upload") {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-danger btn-sm";
+          delBtn.textContent = "Löschen";
+          delBtn.addEventListener("click", async function () {
+            if (!confirm('Hochgeladene Datei „' + entry.name + '“ aus dem Repo löschen?')) return;
+            try {
+              delBtn.disabled = true;
+              await deleteUploadedFile(entry);
+              renderDocsList();
+              showStatus('Datei „' + entry.name + '“ wurde gelöscht.', "success", true);
+            } catch (err) {
+              delBtn.disabled = false;
+              showStatus("Fehler beim Löschen: " + err.message, "error", false);
+            }
+          });
+          actions.appendChild(delBtn);
+        }
+
+        row.append(info, actions);
+        docsList.appendChild(row);
+      });
+    }
+
+    function populateDocSelect(selectedPath) {
+      tileDocSelect.innerHTML = "";
+      const seen = new Set();
+
+      docEntries.forEach(function (d) {
+        const opt = document.createElement("option");
+        opt.value = d.path;
+        opt.textContent = d.name + (d.source === "upload" ? " (Upload)" : "");
+        tileDocSelect.appendChild(opt);
+        seen.add(d.path);
+      });
+
+      if (selectedPath && !seen.has(selectedPath)) {
+        const opt = document.createElement("option");
+        opt.value = selectedPath;
+        opt.textContent = selectedPath + " (aktuell)";
+        tileDocSelect.appendChild(opt);
+      }
+
+      if (!tileDocSelect.options.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "— Bitte Datei hochladen —";
+        tileDocSelect.appendChild(opt);
+      }
+
+      if (selectedPath) {
+        tileDocSelect.value = selectedPath;
+      }
+    }
+
+    function populateSectionTargetSelect(selectedTarget) {
+      tileSectionTarget.innerHTML = "";
+      Object.keys(config.sections || {}).forEach(function (id) {
+        if (id === activeSectionId) return;
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = (config.sections[id].title || id) + " (" + id + ")";
+        tileSectionTarget.appendChild(opt);
+      });
+      const createOpt = document.createElement("option");
+      createOpt.value = "__new__";
+      createOpt.textContent = "+ Neuen Unterbereich direkt erstellen …";
+      tileSectionTarget.appendChild(createOpt);
+
+      if (selectedTarget && selectedTarget !== activeSectionId && config.sections[selectedTarget]) {
+        tileSectionTarget.value = selectedTarget;
+      } else if (tileSectionTarget.options.length > 1) {
+        tileSectionTarget.selectedIndex = 0;
+      } else {
+        tileSectionTarget.value = "__new__";
+      }
+      inlineNewSection.hidden = tileSectionTarget.value !== "__new__";
+    }
+
+    function updateTileModalTypeFields() {
+      const t = tileTypeSelect.value;
+      typeDocFields.hidden = t !== "document";
+      typeLinkFields.hidden = t !== "link";
+      typeSectionFields.hidden = t !== "section";
+      if (t === "section") {
+        inlineNewSection.hidden = tileSectionTarget.value !== "__new__";
+      }
+    }
+
+    function openTileModal(idx) {
+      editingTileIndex = idx;
+      const tiles = config.sections[activeSectionId].tiles;
+      const existing = idx >= 0 ? tiles[idx] : null;
+
+      tileModalTitle.textContent = existing ? "Kachel bearbeiten" : "Neue Kachel anlegen";
+      tileLabelInput.value = existing ? (existing.label || "") : "";
+      tileSubtextInput.value = existing ? (existing.subtext || "") : "";
+      tileTypeSelect.value = existing ? (existing.type || "document") : "document";
+      populateRoleSelect(tileRoleSelect, existing ? (existing.role || "") : "");
+      populateDocSelect(existing && existing.type === "document" ? existing.file : "");
+      tileUrlInput.value = existing && existing.type === "link" ? (existing.url || "") : "";
+      tileNewTabCb.checked = existing && existing.type === "link" ? Boolean(existing.newTab) : false;
+      populateSectionTargetSelect(existing && existing.type === "section" ? existing.target : "");
+      inlineSecTitle.value = "";
+      inlineSecDesc.value = "";
+      tileFileUpload.value = "";
+      tileUploadStatus.textContent = "";
+
+      updateTileModalTypeFields();
+      tileModal.hidden = false;
+      setTimeout(function () { tileLabelInput.focus(); }, 30);
+    }
+
+    tileTypeSelect.addEventListener("change", updateTileModalTypeFields);
+    tileSectionTarget.addEventListener("change", function () {
+      inlineNewSection.hidden = tileSectionTarget.value !== "__new__";
+    });
+
+    tileCancelBtn.addEventListener("click", function () {
+      tileModal.hidden = true;
+    });
+
+    tileUploadBtn.addEventListener("click", async function () {
+      const file = tileFileUpload.files && tileFileUpload.files[0];
+      if (!file) {
+        tileUploadStatus.textContent = "Bitte zuerst eine Datei auswählen.";
+        return;
+      }
+      try {
+        tileUploadBtn.disabled = true;
+        tileUploadStatus.textContent = "Lade Datei ins Repo hoch …";
+        const entry = await uploadFileToRepo(file);
+        populateDocSelect(entry.path);
+        renderDocsList();
+        if (!tileLabelInput.value.trim()) {
+          tileLabelInput.value = entry.name.replace(/\.pdf$/i, "");
+        }
+        tileUploadStatus.textContent = "Hochgeladen! Bereit unter " + entry.path + " (wird nach Speichern & Deploy live).";
+      } catch (err) {
+        tileUploadStatus.textContent = "Upload fehlgeschlagen: " + err.message;
+      } finally {
+        tileUploadBtn.disabled = false;
+      }
+    });
+
+    tileForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const label = tileLabelInput.value.trim();
+      if (!label) return;
+
+      const type = tileTypeSelect.value;
+      const subtext = tileSubtextInput.value.trim();
+      const role = tileRoleSelect.value;
+
+      const nextTile = {
+        id: editingTileIndex >= 0
+          ? config.sections[activeSectionId].tiles[editingTileIndex].id
+          : slugify(activeSectionId + "-" + label, null) + "-" + Date.now().toString(36).slice(-4),
+        label: label,
+        type: type
+      };
+
+      if (subtext) nextTile.subtext = subtext;
+      if (role) nextTile.role = role;
+
+      if (type === "document") {
+        const fileVal = tileDocSelect.value;
+        if (!fileVal) {
+          alert("Bitte ein Dokument auswählen oder hochladen.");
+          return;
+        }
+        nextTile.file = fileVal;
+        nextTile.viewerTitle = label;
+      } else if (type === "link") {
+        const urlVal = tileUrlInput.value.trim();
+        if (!urlVal) {
+          alert("Bitte eine Ziel-URL angeben.");
+          return;
+        }
+        nextTile.url = urlVal;
+        nextTile.newTab = tileNewTabCb.checked;
+      } else if (type === "section") {
+        let targetId = tileSectionTarget.value;
+        if (targetId === "__new__") {
+          const newTitle = inlineSecTitle.value.trim() || label;
+          const newDesc = inlineSecDesc.value.trim();
+          targetId = slugify(newTitle, config.sections);
+          config.sections[targetId] = {
+            title: newTitle,
+            description: newDesc,
+            columns: 2,
+            role: "",
+            tiles: []
+          };
+        }
+        nextTile.target = targetId;
+      } else if (type === "placeholder") {
+        nextTile.subtext = subtext || "folgt";
+      }
+
+      const tiles = config.sections[activeSectionId].tiles;
+      if (editingTileIndex >= 0) {
+        tiles[editingTileIndex] = nextTile;
+      } else {
+        tiles.push(nextTile);
+      }
+
+      tileModal.hidden = true;
+      renderSectionEditor();
+    });
+
+    // Section editing handlers
+    sectionSelect.addEventListener("change", function () {
+      activeSectionId = sectionSelect.value;
+      renderSectionEditor();
+    });
+
+    secTitleInput.addEventListener("input", function () {
+      config.sections[activeSectionId].title = secTitleInput.value;
+      const opt = sectionSelect.querySelector('option[value="' + CSS.escape(activeSectionId) + '"]');
+      if (opt) opt.textContent = (secTitleInput.value || activeSectionId) + " (" + activeSectionId + ")";
+      updateSaveBar();
+    });
+
+    secDescInput.addEventListener("input", function () {
+      config.sections[activeSectionId].description = secDescInput.value;
+      updateSaveBar();
+    });
+
+    secColsSelect.addEventListener("change", function () {
+      config.sections[activeSectionId].columns = parseInt(secColsSelect.value, 10) === 1 ? 1 : 2;
+      updateSaveBar();
+    });
+
+    secRoleSelect.addEventListener("change", function () {
+      config.sections[activeSectionId].role = secRoleSelect.value;
+      updateSaveBar();
+    });
+
+    addTileBtn.addEventListener("click", function () {
+      openTileModal(-1);
+    });
+
+    newSectionBtn.addEventListener("click", function () {
+      newSecTitleInput.value = "";
+      newSecDescInput.value = "";
+      populateRoleSelect(newSecRoleSelect, "");
+      sectionModal.hidden = false;
+      setTimeout(function () { newSecTitleInput.focus(); }, 30);
+    });
+
+    secCancelBtn.addEventListener("click", function () {
+      sectionModal.hidden = true;
+    });
+
+    sectionForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const title = newSecTitleInput.value.trim();
+      if (!title) return;
+      const newId = slugify(title, config.sections);
+      config.sections[newId] = {
+        title: title,
+        description: newSecDescInput.value.trim(),
+        columns: 2,
+        role: newSecRoleSelect.value,
+        tiles: []
+      };
+      activeSectionId = newId;
+      sectionModal.hidden = true;
+      renderSectionEditor();
+    });
+
+    deleteSectionBtn.addEventListener("click", function () {
+      if (activeSectionId === "home") return;
+      const title = config.sections[activeSectionId].title || activeSectionId;
+      if (!confirm('Bereich „' + title + '“ wirklich löschen? Kacheln, die darauf verweisen, werden ebenfalls entfernt.')) {
+        return;
+      }
+      const deletedId = activeSectionId;
+      delete config.sections[deletedId];
+      Object.values(config.sections).forEach(function (sec) {
+        sec.tiles = (sec.tiles || []).filter(function (t) {
+          return !(t.type === "section" && t.target === deletedId);
+        });
+      });
+      activeSectionId = "home";
+      renderSectionEditor();
+    });
+
+    // Role handlers
+    addRoleForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const name = newRoleNameInput.value.trim();
+      const pass = newRolePassInput.value;
+      if (!name || pass.length < 4) return;
+
+      const existingIds = {};
+      (config.roles || []).forEach(function (r) { existingIds[r.id] = true; });
+      const id = slugify(name, existingIds);
+      const salt = window.NavigatorAuth.generateSalt();
+      const passwordHash = await window.NavigatorAuth.hashRolePassword(salt, pass);
+
+      config.roles = config.roles || [];
+      config.roles.push({
+        id: id,
+        name: name,
+        salt: salt,
+        passwordHash: passwordHash
+      });
+
+      newRoleNameInput.value = "";
+      newRolePassInput.value = "";
+      renderRolesList();
+      renderSectionEditor();
+    });
+
+    passCancelBtn.addEventListener("click", function () {
+      passModal.hidden = true;
+    });
+
+    passForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const pass = passModalInput.value;
+      if (pass.length < 4) return;
+      const role = (config.roles || []).find(function (r) { return r.id === editingRoleId; });
+      if (role) {
+        role.salt = window.NavigatorAuth.generateSalt();
+        role.passwordHash = await window.NavigatorAuth.hashRolePassword(role.salt, pass);
+      }
+      passModal.hidden = true;
+      renderRolesList();
+      updateSaveBar();
+    });
+
+    // Standalone docs tab handlers
+    standaloneUploadBtn.addEventListener("click", async function () {
+      const file = standaloneFileInput.files && standaloneFileInput.files[0];
+      if (!file) {
+        showStatus("Bitte zuerst eine Datei auswählen.", "error", false);
+        return;
+      }
+      try {
+        standaloneUploadBtn.disabled = true;
+        showStatus("Lade " + file.name + " hoch …", "info", false);
+        const entry = await uploadFileToRepo(file);
+        standaloneFileInput.value = "";
+        renderDocsList();
+        showStatus('Datei „' + entry.name + '“ wurde hochgeladen und wird beim nächsten GitHub-Actions-Lauf unter docs/ veröffentlicht.', "success", true);
+      } catch (err) {
+        showStatus("Upload fehlgeschlagen: " + err.message, "error", false);
+      } finally {
+        standaloneUploadBtn.disabled = false;
+      }
+    });
+
+    refreshDocsBtn.addEventListener("click", async function () {
+      refreshDocsBtn.disabled = true;
+      await fetchDocumentsCatalog();
+      renderDocsList();
+      refreshDocsBtn.disabled = false;
+    });
+
+    // Tabs switching
+    document.querySelectorAll(".tab-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("tab-sections").hidden = tab !== "sections";
+        document.getElementById("tab-roles").hidden = tab !== "roles";
+        document.getElementById("tab-docs").hidden = tab !== "docs";
+      });
+    });
+
+    // Save / Discard config
+    saveBtn.addEventListener("click", async function () {
+      try {
+        saveBtn.disabled = true;
+        showStatus("Speichere Änderungen auf GitHub …", "info", false);
+        const latest = await ghApi("/repos/" + REPO_OWNER + "/" + REPO_NAME + "/contents/" + encodeGitHubPath(CONFIG_PATH));
+        const contentStr = JSON.stringify(config, null, 2) + "\n";
+        await ghApi("/repos/" + REPO_OWNER + "/" + REPO_NAME + "/contents/" + encodeGitHubPath(CONFIG_PATH), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: "Update navigator config via admin panel",
+            content: utf8ToBase64(contentStr),
+            sha: latest.sha
+          })
+        });
+        savedSnapshot = JSON.stringify(config);
+        updateSaveBar();
+        showStatus("Gespeichert! GitHub Pages baut die Seite jetzt neu (in ca. 30–60 Sek. live).", "success", true);
+      } catch (err) {
+        showStatus("Speichern fehlgeschlagen: " + err.message, "error", false);
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    discardBtn.addEventListener("click", function () {
+      if (!confirm("Alle ungespeicherten Änderungen verwerfen?")) return;
+      config = JSON.parse(savedSnapshot);
+      renderSectionEditor();
+      renderRolesList();
+    });
+
+    async function authenticateAndLoad(token, remember) {
+      ghToken = token.trim();
+      const repoInfo = await ghApi("/repos/" + REPO_OWNER + "/" + REPO_NAME);
+      if (!repoInfo.permissions || !repoInfo.permissions.push) {
+        throw new Error("Dieses Token hat keine Schreibrechte (Contents: Read and write) für " + REPO_OWNER + "/" + REPO_NAME + ".");
+      }
+      const user = await ghApi("/user");
+      ghUser = user && user.login ? user.login : "Admin";
+
+      const cfgResp = await ghApi("/repos/" + REPO_OWNER + "/" + REPO_NAME + "/contents/" + encodeGitHubPath(CONFIG_PATH));
+      config = JSON.parse(base64ToUtf8(cfgResp.content));
+      savedSnapshot = JSON.stringify(config);
+
+      await fetchDocumentsCatalog();
+
+      storeToken(ghToken, remember);
+      userPill.textContent = "GitHub: " + ghUser;
+      userPill.hidden = false;
+      logoutBtn.hidden = false;
+      loginView.hidden = true;
+      appView.hidden = false;
+
+      renderSectionEditor();
+      renderRolesList();
+      renderDocsList();
+    }
+
+    loginForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const token = tokenInput.value.trim();
+      if (!token) return;
+      hideStatus();
+      loginSubmitBtn.disabled = true;
+      try {
+        await authenticateAndLoad(token, rememberTokenCb.checked);
+      } catch (err) {
+        ghToken = "";
+        showStatus("Anmeldung fehlgeschlagen: " + err.message, "error", false);
+      } finally {
+        loginSubmitBtn.disabled = false;
+      }
+    });
+
+    logoutBtn.addEventListener("click", function () {
+      clearStoredToken();
+      ghToken = "";
+      config = null;
+      savedSnapshot = "";
+      tokenInput.value = "";
+      userPill.hidden = true;
+      logoutBtn.hidden = true;
+      appView.hidden = true;
+      loginView.hidden = false;
+      hideStatus();
+    });
+
+    const stored = loadStoredToken();
+    if (stored) {
+      authenticateAndLoad(stored, Boolean(localStorage.getItem(TOKEN_KEY))).catch(function () {
+        clearStoredToken();
+        ghToken = "";
+      });
+    }
+  })();
+</script>
+
+</body>
+</html>
