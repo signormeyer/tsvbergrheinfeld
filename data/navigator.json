@@ -27,12 +27,6 @@
           "target": "vereinsbereich"
         },
         {
-          "id": "home-vereinsbereichtest",
-          "label": "Vereinsbereich-Test",
-          "type": "section",
-          "target": "vereinsbereichtest"
-        },
-        {
           "id": "home-elternbereich",
           "label": "Elternbereich",
           "type": "section",
@@ -52,14 +46,14 @@
           "label": "Mannschaften.xls",
           "type": "link",
           "url": "https://1drv.ms/x/c/A719BF133963DDC3/IQA2W_xYY8xvTL6YutzztfejAfRqmzcgMgFdH-dmgUQ5FHg?e=rpcFdi",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "vb-spielplanuebersicht",
           "label": "Spielplanübersicht.xls",
           "type": "link",
           "url": "https://1drv.ms/x/c/A719BF133963DDC3/IQCy2IkzRq0YS4Ws1pjXKXa7AQf5NXUX2BjOefpoN6eWjVw?e=AI72hG",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "vb-trainingszeiten",
@@ -120,21 +114,21 @@
           "label": "Spielcodes",
           "type": "link",
           "url": "https://1drv.ms/f/c/A719BF133963DDC3/IgAUftAyaDpQRoN8kdGLhcfhAUZfzFyGEdJjDfKnYNr69ls?web=1",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "vb-abfragen",
           "label": "Aktuelle Abfragen",
           "type": "link",
           "url": "https://forms.cloud.microsoft/r/2sdSmYHKvS",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "vb-mannschaftsfotos",
           "label": "Mannschaftsfotos",
           "type": "link",
           "url": "https://1drv.ms/f/c/A719BF133963DDC3/IgD4Pyv7PE2_Q7JKTEwVU-MkAYK7ekVjPWNcbDKgW5wNlgo?e=dlSzGe&web=1",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "vb-formulare",
@@ -147,7 +141,7 @@
           "label": "BHV Kinderhandball",
           "type": "link",
           "url": "https://www.dropbox.com/scl/fo/r1d9mypxgdf3p7dnkwfy7/AEXxBMt7M3lX_Aqxrb31VHQ?rlkey=3xyo042fjryfoe3yhjbacrjqr&st=7es5wzks&e=2&dl=0",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "vb-spielberichte",
@@ -161,28 +155,28 @@
           "label": "TSV Homepage",
           "type": "link",
           "url": "https://tsvbergrheinfeld.de/handball/",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "vb-berichte",
           "label": "Berichte-Homepage",
           "type": "link",
           "url": "https://tsvbergrheinfeld.de/handball/elementor-2978/",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "vb-facebook",
           "label": "Facebook",
           "type": "link",
           "url": "https://www.facebook.com/profile.php?id=100057134454090",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "vb-instagram",
           "label": "Instagram",
           "type": "link",
           "url": "https://www.instagram.com/handball_bergrheinfeld",
-          "newTab": false
+          "newTab": true
         }
       ]
     },
@@ -237,7 +231,7 @@
           "label": "Mannschaftsfotos",
           "type": "link",
           "url": "https://1drv.ms/f/c/A719BF133963DDC3/IgD4Pyv7PE2_Q7JKTEwVU-MkAYK7ekVjPWNcbDKgW5wNlgo?e=dlSzGe&web=1",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "eb-formulare",
@@ -250,28 +244,28 @@
           "label": "TSV Homepage",
           "type": "link",
           "url": "https://tsvbergrheinfeld.de/handball/",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "eb-berichte",
           "label": "Berichte-Homepage",
           "type": "link",
           "url": "https://tsvbergrheinfeld.de/handball/elementor-2978/",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "eb-facebook",
           "label": "Facebook",
           "type": "link",
           "url": "https://www.facebook.com/profile.php?id=100057134454090",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "eb-instagram",
           "label": "Instagram",
           "type": "link",
           "url": "https://www.instagram.com/handball_bergrheinfeld",
-          "newTab": false
+          "newTab": true
         }
       ]
     },
@@ -286,63 +280,63 @@
           "label": "BHV - Satzungen und Ordnungen",
           "type": "link",
           "url": "https://www.bhv-online.com/satzungen-ordnungen",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "fm-bhv-passwesen",
           "label": "BHV - Passwesen",
           "type": "link",
           "url": "https://www.bhv-online.com/passwesen",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "fm-bhv-durchfuehrung",
           "label": "BHV - Durchführungsbestimmungen",
           "type": "link",
           "url": "https://www.bhv-online.com/durchfuehrungsbestimmungen",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "fm-bhv-saison",
           "label": "BHV - aktuelle Saison",
           "type": "link",
           "url": "https://www.bhv-online.com/saison",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "fm-bhv-360",
           "label": "BHV - Handball 360",
           "type": "link",
           "url": "https://www.bhv-online.com/handball360",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "fm-handball-360",
           "label": "Handball 360",
           "type": "link",
           "url": "https://handball360.net/",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "fm-tsv-downloads",
           "label": "TSV - Downloads",
           "type": "link",
           "url": "https://tsvbergrheinfeld.de/verein/downloads/",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "fm-tsv-aufnahme",
           "label": "TSV - Aufnahmeantrag",
           "type": "link",
           "url": "https://tsvbergrheinfeld.de/wp-content/uploads/2024/01/Aufnahmeantrag.pdf",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "fm-tsv-aenderung",
           "label": "TSV - Änderungsanzeige",
           "type": "link",
           "url": "https://tsvbergrheinfeld.de/wp-content/uploads/2018/03/Aenderungsanzeige.pdf",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "fm-fotoeinwilligung",
@@ -357,7 +351,7 @@
           "subtext": "noch aktuell?",
           "type": "link",
           "url": "https://www.arag.de/service/kundenservice/schadensmeldung/vereine-und-verbaende/",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "fm-arag-formular",
@@ -365,7 +359,7 @@
           "subtext": "noch aktuell?",
           "type": "link",
           "url": "https://tsvbergrheinfeld.de/wp-content/uploads/2024/06/spv325_sport-schadenmeldung_unfall_bayern052024.pdf",
-          "newTab": false
+          "newTab": true
         },
         {
           "id": "fm-kuendigung",
@@ -387,180 +381,7 @@
           "label": "Buchungssystem Platzreservierung",
           "type": "link",
           "url": "https://tsv1907-platzbuchung.onrender.com/login/",
-          "newTab": false
-        }
-      ]
-    },
-    "vereinsbereichtest": {
-      "title": "Vereinsbereich-Test",
-      "description": "Zentrale Informationen, Dokumente und Organisation für Trainer, Betreuer und Funktionäre",
-      "columns": 2,
-      "role": "",
-      "tiles": [
-        {
-          "id": "vbt-mannschaften",
-          "label": "Mannschaften.xls",
-          "type": "link",
-          "url": "https://1drv.ms/x/c/A719BF133963DDC3/IQA2W_xYY8xvTL6YutzztfejAfRqmzcgMgFdH-dmgUQ5FHg?e=rpcFdi",
-          "newTab": false
-        },
-        {
-          "id": "vbt-spielplan",
-          "label": "Spielplanübersicht.xls",
-          "type": "link",
-          "url": "https://1drv.ms/x/c/A719BF133963DDC3/IQCy2IkzRq0YS4Ws1pjXKXa7AQf5NXUX2BjOefpoN6eWjVw?e=AI72hG",
-          "newTab": false
-        },
-        {
-          "id": "vbt-trainingszeiten",
-          "label": "Trainingszeiten.pdf",
-          "type": "document",
-          "file": "docs/TSV-Berch_Trainingszeiten.pdf",
-          "viewerTitle": "Trainingszeiten"
-        },
-        {
-          "id": "vbt-trainingszeiten-od-embed",
-          "label": "Trainingszeiten.pdf - OneDriveEingebettet",
-          "type": "link",
-          "url": "https://1drv.ms/b/c/A719BF133963DDC3/IQT_L-fjXH1NQpX2UmWrixY6AadUCqnbKFVN79PZv1GdbNg",
-          "newTab": false
-        },
-        {
-          "id": "vbt-trainingszeiten-od-edit",
-          "label": "Trainingszeiten.pdf - OneDriveBearbeiten",
-          "type": "link",
-          "url": "https://1drv.ms/b/c/A719BF133963DDC3/IQD_L-fjXH1NQpX2UmWrixY6AerSKEV0aWitJ47L0UNi_bs?e=KVZY5i",
-          "newTab": false
-        },
-        {
-          "id": "vbt-trainingszeiten-viewer",
-          "label": "Trainingszeiten.pdf - PDF-Viewer + Download",
-          "type": "document",
-          "file": "docs/TSV-Berch_Trainingszeiten.pdf",
-          "viewerTitle": "Trainingszeiten"
-        },
-        {
-          "id": "vbt-trainingszeiten-sync",
-          "label": "Trainingszeiten.pdf - OneDrive-Sync (docs/)",
-          "type": "link",
-          "url": "docs/TSV-Berch_Trainingszeiten.pdf",
           "newTab": true
-        },
-        {
-          "id": "vbt-hanniball",
-          "label": "TSVBerch-Hanniball",
-          "type": "document",
-          "file": "docs/TSVBerch-Hanniball_98prozentdrucken.pdf",
-          "viewerTitle": "TSVBerch-Hanniball"
-        },
-        {
-          "id": "vbt-elternbrief-bc",
-          "label": "Elternbrief B/C-Jugend",
-          "type": "document",
-          "file": "docs/Elternbrief2026-2027.pdf",
-          "viewerTitle": "Elternbrief B/C-Jugend"
-        },
-        {
-          "id": "vbt-elterneinteilung-bc",
-          "label": "Elterneinteilung B/C-Jugend",
-          "type": "document",
-          "file": "docs/Spielplan-Helferliste-Eltern_2026-2027.pdf",
-          "viewerTitle": "Elterneinteilung B/C-Jugend"
-        },
-        {
-          "id": "vbt-elternbrief-d",
-          "label": "Elternbrief D‑Jugend",
-          "type": "placeholder",
-          "subtext": "folgt"
-        },
-        {
-          "id": "vbt-elterneinteilung-d",
-          "label": "Elterneinteilung D‑Jugend",
-          "type": "placeholder",
-          "subtext": "folgt"
-        },
-        {
-          "id": "vbt-herreneinteilung",
-          "label": "Herreneinteilung-Jugendspiele",
-          "type": "document",
-          "file": "docs/Spielplan-Helferliste-Herren-2026-2027.pdf",
-          "viewerTitle": "Herreneinteilung-Jugendspiele"
-        },
-        {
-          "id": "vbt-bus",
-          "label": "TSV‑Bus Reservierungen",
-          "type": "document",
-          "file": "docs/Reservierungen 2025-26.pdf",
-          "viewerTitle": "TSV-Bus Reservierungen"
-        },
-        {
-          "id": "vbt-spielcodes",
-          "label": "Spielcodes",
-          "type": "link",
-          "url": "https://1drv.ms/f/c/A719BF133963DDC3/IgAUftAyaDpQRoN8kdGLhcfhAUZfzFyGEdJjDfKnYNr69ls?web=1",
-          "newTab": false
-        },
-        {
-          "id": "vbt-abfragen",
-          "label": "Aktuelle Abfragen",
-          "type": "link",
-          "url": "https://forms.cloud.microsoft/r/2sdSmYHKvS",
-          "newTab": false
-        },
-        {
-          "id": "vbt-mannschaftsfotos",
-          "label": "Mannschaftsfotos",
-          "type": "link",
-          "url": "https://1drv.ms/f/c/A719BF133963DDC3/IgD4Pyv7PE2_Q7JKTEwVU-MkAYK7ekVjPWNcbDKgW5wNlgo?e=dlSzGe&web=1",
-          "newTab": false
-        },
-        {
-          "id": "vbt-formulare",
-          "label": "Formulare/Vorlagen",
-          "type": "section",
-          "target": "formulare"
-        },
-        {
-          "id": "vbt-bhv-kinderhandball",
-          "label": "BHV Kinderhandball",
-          "type": "link",
-          "url": "https://www.dropbox.com/scl/fo/r1d9mypxgdf3p7dnkwfy7/AEXxBMt7M3lX_Aqxrb31VHQ?rlkey=3xyo042fjryfoe3yhjbacrjqr&st=7es5wzks&e=2&dl=0",
-          "newTab": false
-        },
-        {
-          "id": "vbt-spielberichte",
-          "label": "Promt für Spielberichte",
-          "type": "document",
-          "file": "docs/Promt für Spielberichte.pdf",
-          "viewerTitle": "Promt für Spielberichte"
-        },
-        {
-          "id": "vbt-homepage",
-          "label": "TSV Homepage",
-          "type": "link",
-          "url": "https://tsvbergrheinfeld.de/handball/",
-          "newTab": false
-        },
-        {
-          "id": "vbt-berichte",
-          "label": "Berichte-Homepage",
-          "type": "link",
-          "url": "https://tsvbergrheinfeld.de/handball/elementor-2978/",
-          "newTab": false
-        },
-        {
-          "id": "vbt-facebook",
-          "label": "Facebook",
-          "type": "link",
-          "url": "https://www.facebook.com/profile.php?id=100057134454090",
-          "newTab": false
-        },
-        {
-          "id": "vbt-instagram",
-          "label": "Instagram",
-          "type": "link",
-          "url": "https://www.instagram.com/handball_bergrheinfeld",
-          "newTab": false
         }
       ]
     }

@@ -244,6 +244,33 @@
     border: 0;
   }
 
+  .pdf-pass-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid #c9d6e6;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    color: #003571;
+    margin-bottom: 10px;
+  }
+
+  .pdf-pass-input:focus {
+    outline: none;
+    border-color: #003571;
+  }
+
+  .pdf-pass-err {
+    color: #b42318;
+    font-size: 13px;
+    font-weight: bold;
+    margin: 0 0 10px 0;
+  }
+
+  .pdf-pass-err[hidden] {
+    display: none;
+  }
+
   @media screen and (max-width: 460px) {
     .title {
       font-size: 14px;
@@ -305,6 +332,21 @@
         <a id="error-direct-btn" class="btn btn-download" hidden>PDF direkt öffnen / herunterladen</a>
         <a id="error-back-btn" class="btn btn-back" href="index.html">Zurück zur Übersicht</a>
       </div>
+    </div>
+  </div>
+  <div id="pdf-pass-box" class="error-box" hidden>
+    <div class="error-card">
+      <h2>🔒 Passwortgeschütztes PDF</h2>
+      <p>Diese PDF-Datei ist mit einem eigenen Passwort geschützt. Bitte PDF-Passwort eingeben:</p>
+      <form id="pdf-pass-form">
+        <input id="pdf-pass-input" class="pdf-pass-input" type="password" placeholder="PDF-Passwort" required>
+        <p id="pdf-pass-err" class="pdf-pass-err" hidden>Falsches PDF-Passwort, bitte erneut versuchen.</p>
+        <div class="error-actions">
+          <button class="btn btn-download" type="submit">Öffnen</button>
+          <a id="pdf-pass-direct-btn" class="btn btn-back" hidden>Herunterladen</a>
+          <a id="pdf-pass-back-btn" class="btn btn-back" href="index.html">Zurück</a>
+        </div>
+      </form>
     </div>
   </div>
 </main>
@@ -649,12 +691,48 @@
     lastContainerWidth = scrollContainer.clientWidth;
 
     const loadingTask = pdfjsLib.getDocument(encodedFileUrl);
+    const pdfPassBox = document.getElementById("pdf-pass-box");
+    const pdfPassForm = document.getElementById("pdf-pass-form");
+    const pdfPassInput = document.getElementById("pdf-pass-input");
+    const pdfPassErr = document.getElementById("pdf-pass-err");
+    const pdfPassDirectBtn = document.getElementById("pdf-pass-direct-btn");
+    const pdfPassBackBtn = document.getElementById("pdf-pass-back-btn");
+    let pendingPasswordCallback = null;
+
+    pdfPassBackBtn.href = backHref;
+    pdfPassDirectBtn.href = encodedFileUrl;
+    pdfPassDirectBtn.setAttribute("download", filename);
+    pdfPassDirectBtn.hidden = false;
+
+    pdfPassForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!pendingPasswordCallback) return;
+      const cb = pendingPasswordCallback;
+      pendingPasswordCallback = null;
+      pdfPassBox.hidden = true;
+      loadingMsg.hidden = false;
+      cb(pdfPassInput.value);
+    });
+
+    loadingTask.onPassword = function (updatePassword, reason) {
+      loadingMsg.hidden = true;
+      pendingPasswordCallback = updatePassword;
+      pdfPassErr.hidden = reason !== pdfjsLib.PasswordResponses.INCORRECT_PASSWORD;
+      pdfPassInput.value = "";
+      pdfPassBox.hidden = false;
+      setTimeout(function () {
+        pdfPassInput.focus();
+      }, 30);
+    };
+
     loadingTask.promise
       .then(function (doc) {
+        pdfPassBox.hidden = true;
         pdfDoc = doc;
         return renderDocument();
       })
       .catch(function () {
+        pdfPassBox.hidden = true;
         loadingMsg.hidden = true;
         errorText.textContent = "Die PDF-Datei konnte im Viewer nicht geladen werden. Du kannst sie stattdessen direkt herunterladen.";
         errorBox.hidden = false;
