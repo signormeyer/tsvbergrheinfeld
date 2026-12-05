@@ -30,6 +30,7 @@
           "id": "home-vereinsbereich",
           "label": "Vereinsbereich",
           "type": "section",
+          "role": "trainer",
           "target": "vereinsbereich"
         },
         {
