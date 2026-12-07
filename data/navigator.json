@@ -198,12 +198,6 @@
           "type": "link",
           "url": "https://www.instagram.com/handball_bergrheinfeld",
           "newTab": true
-        },
-        {
-          "id": "vereinsbereich-fotos-z722",
-          "label": "Fotos",
-          "type": "section",
-          "target": "fotos"
         }
       ]
     },
@@ -409,21 +403,6 @@
           "type": "link",
           "url": "https://tsv1907-platzbuchung.onrender.com/login/",
           "newTab": true
-        }
-      ]
-    },
-    "fotos": {
-      "title": "Fotos",
-      "description": "",
-      "columns": 2,
-      "role": "",
-      "tiles": [
-        {
-          "id": "fotos-mannschaft-1-02rm",
-          "label": "Mannschaft 1",
-          "type": "link",
-          "url": "https://1drv.ms/i/c/A719BF133963DDC3/IQR4FaqvlNkvRJXAlQ8TigVKAUP2Ba06EQXEyEHHRANzEM0?width=4032&height=2268",
-          "newTab": false
         }
       ]
     }
