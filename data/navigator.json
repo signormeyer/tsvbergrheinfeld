@@ -45,6 +45,14 @@
           "type": "section",
           "role": "eltern",
           "target": "elternbereich"
+        },
+        {
+          "id": "home-bildergallerie-ddip",
+          "label": "Bildergallerie",
+          "type": "gallery",
+          "images": [
+            "https://1drv.ms/i/c/A719BF133963DDC3/IQR4FaqvlNkvRJXAlQ8TigVKAUP2Ba06EQXEyEHHRANzEM0?width=4032&height=2268"
+          ]
         }
       ]
     },
