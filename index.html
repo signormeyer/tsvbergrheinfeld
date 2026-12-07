@@ -523,6 +523,12 @@
         }
         return encoded;
       }
+      if (tile.type === "page") {
+        const pageTitle = tile.label || "Seite";
+        return "seite.html?file=" + encodeURIComponent(String(tile.file || "").trim())
+          + "&title=" + encodeURIComponent(pageTitle)
+          + "&back=" + encodeURIComponent(currentBack);
+      }
       if (tile.type === "gallery") {
         return "galerie.html?section=" + encodeURIComponent(pageId)
           + "&tile=" + encodeURIComponent(tile.id || "")

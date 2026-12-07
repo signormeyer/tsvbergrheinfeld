@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>TSV Bergrheinfeld</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f2f5f9;
+    color: #003571;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: #003571;
+    color: white;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 0 0 auto;
+  }
+  header h1 {
+    font-size: 17px;
+    margin: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nav-btn {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 14px;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 8px 12px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  iframe {
+    flex: 1 1 auto;
+    width: 100%;
+    border: 0;
+    background: white;
+  }
+  .message {
+    margin: 20px auto;
+    max-width: 480px;
+    background: white;
+    border-radius: 15px;
+    border-bottom: 4px solid #14A537;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    padding: 20px;
+    text-align: center;
+  }
+  .message[hidden] { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <a id="back-btn" class="nav-btn" href="index.html">← Zurück</a>
+  <h1 id="title"></h1>
+</header>
+<div id="message" class="message" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Zeigt eine aus OneDrive gesyncte HTML-Datei (docs/*.html) in einem abgeschotteten Rahmen.
+  // Ohne "allow-same-origin" kommt die Seite nicht an die Daten der Website
+  // (z. B. das im Browser gespeicherte GitHub-Token des Admin-Bereichs).
+  const SANDBOX = "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox " +
+    "allow-top-navigation-by-user-activation allow-modals allow-downloads";
+
+  const params = new URLSearchParams(window.location.search);
+  const file = (params.get("file") || "").trim();
+  const title = (params.get("title") || "").trim();
+  const back = params.get("back") || "";
+
+  const backBtn = document.getElementById("back-btn");
+  if (/^index\.html(\?[^#]*)?$/.test(back)) backBtn.href = back;
+
+  const titleText = title || file.replace(/^docs\//, "").replace(/\.html?$/i, "");
+  document.getElementById("title").textContent = titleText;
+  document.title = titleText + " – TSV Bergrheinfeld";
+
+  const valid = /^docs\/[^/\\]+\.html?$/i.test(file) && file.indexOf("..") === -1;
+  if (!valid) {
+    const msg = document.getElementById("message");
+    msg.textContent = "Diese Seite kann nicht angezeigt werden.";
+    msg.hidden = false;
+    return;
+  }
+
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", SANDBOX);
+  frame.setAttribute("referrerpolicy", "no-referrer");
+  frame.title = titleText;
+  frame.src = file.split("/").map(encodeURIComponent).join("/");
+  document.body.appendChild(frame);
+})();
+</script>
+</body>
+</html>

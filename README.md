@@ -16,6 +16,8 @@ Der zentrale Einstiegspunkt für alle wichtigen Informationen, Dokumente und Lin
 | :--- | :--- |
 | `index.html` | Dynamische Oberfläche für Startseite und alle Unterbereiche (`?page=...`) |
 | `data/navigator.json` | Zentrale Konfiguration aller Bereiche, Kacheln und Rollen-Passwort-Hashes |
+| `seite.html` | Zeigt aus OneDrive gesyncte HTML-Dateien abgeschottet an (Kachel-Aktion „HTML-Seite öffnen“) |
+| `galerie.html` | Bildergalerie aus OneDrive-Embed-Links (Kachel-Aktion „Bildergalerie“) |
 | `viewer.html` + `vendor/pdfjs/` | Selbst gehosteter PDF-Viewer (Mozilla PDF.js, kein externes CDN) mit Zoom und direktem Download |
 | `admin.html` | Browser-Admin-Oberfläche zum Bearbeiten von Kacheln, Bereichen, Rollen und Datei-Uploads |
 | `assets/auth.js` & `assets/logo.png` | Client-seitige Rollen-Passwortprüfung (gesalzener SHA-256) und Vereinslogo |
@@ -32,7 +34,8 @@ Der zentrale Einstiegspunkt für alle wichtigen Informationen, Dokumente und Lin
 ### 1. PDFs über OneDrive aktualisieren
 - Alle PDFs im OneDrive-Ordner **`Dokumente/NavigatorDokumenteSync`** werden automatisch alle **30 Minuten** (sowie bei jedem Push und per manuellem Klick auf *Run workflow*) in den öffentlichen Ordner `docs/` auf GitHub Pages gespiegelt.
 - **Datei ersetzen:** Neue Version einfach mit **exakt demselben Dateinamen** im OneDrive-Ordner ablegen/überschreiben – alle Links bleiben stabil.
-- **Maximale Dateigröße:** `100 MB` pro PDF. Andere Dateiformate als `.pdf` werden beim OneDrive-Sync ignoriert.
+- **Maximale Dateigröße:** `100 MB` pro Datei. Synchronisiert werden `.pdf`- und `.html`-Dateien, andere Formate werden ignoriert.
+- **Eigene HTML-Seiten:** `.html`-Dateien im OneDrive-Ordner landen ebenfalls unter `docs/` und lassen sich im Admin-Bereich über die Kachel-Aktion **„HTML-Seite öffnen“** auswählen. Sie werden in einem abgeschotteten Rahmen angezeigt: JavaScript läuft, hat aber keinen Zugriff auf die Daten der Website (z. B. das GitHub-Token im Admin-Bereich). Am besten CSS und JavaScript direkt in die Datei schreiben; Links, die die ganze Seite verlassen sollen, brauchen `target="_top"` oder `target="_blank"`.
 - **Keine PDF-eigene Verschlüsselung setzen**, wenn das Dokument direkt im Viewer aufgehen soll (für den Zugangsschutz besser eine Rolle im Admin-Bereich verwenden).
 
 ### 2. Kacheln, Unterbereiche, Rollen & Uploads pflegen (`admin.html`)

@@ -643,6 +643,7 @@
           <label for="tile-type">Aktion / Typ</label>
           <select id="tile-type" class="select">
             <option value="document">Dokument (PDF-Viewer / Datei)</option>
+            <option value="page">HTML-Seite öffnen (aus OneDrive-Sync)</option>
             <option value="link">Externer Link / E-Mail</option>
             <option value="gallery">Bildergalerie (OneDrive-Bilder)</option>
             <option value="section">Unterbereich öffnen</option>
@@ -669,6 +670,17 @@
           </div>
           <div id="tile-upload-status" class="muted" style="margin-top: 6px;"></div>
         </div>
+      </div>
+
+      <!-- TYPE: HTML PAGE -->
+      <div id="type-page-fields" class="field" hidden>
+        <label for="tile-page-select">HTML-Datei aus <code>docs/</code></label>
+        <select id="tile-page-select" class="select"></select>
+        <p class="muted" style="margin: 6px 0 0 0;">
+          HTML-Dateien aus dem OneDrive-Ordner werden wie PDFs mitsynchronisiert. Die Seite wird abgeschottet
+          angezeigt: Ihr JavaScript läuft, kommt aber nicht an die Daten der Website.
+          Fehlt eine neue Datei? Im Tab <strong>Dokumente</strong> „Sync jetzt starten“.
+        </p>
       </div>
 
       <!-- TYPE: GALLERY -->
@@ -838,6 +850,8 @@
     const tileUploadStatus = document.getElementById("tile-upload-status");
     const tileUrlInput = document.getElementById("tile-url");
     const typeGalleryFields = document.getElementById("type-gallery-fields");
+    const typePageFields = document.getElementById("type-page-fields");
+    const tilePageSelect = document.getElementById("tile-page-select");
     const tileImagesInput = document.getElementById("tile-images");
     const tileNewTabCb = document.getElementById("tile-newtab");
     const tileSectionTarget = document.getElementById("tile-section-target");
@@ -1340,6 +1354,7 @@
         section: "Unterbereich",
         link: "Link",
         gallery: "Bildergalerie",
+        page: "HTML-Seite",
         document: "Dokument",
         placeholder: "Platzhalter"
       };
@@ -1382,6 +1397,8 @@
           detail.textContent = tile.file || "";
         } else if (tile.type === "link") {
           detail.textContent = tile.url || "";
+        } else if (tile.type === "page") {
+          detail.textContent = tile.file || "";
         } else if (tile.type === "gallery") {
           detail.textContent = (tile.images || []).length + " Bild(er)";
         } else {
@@ -1592,6 +1609,30 @@
       });
     }
 
+    function populatePageSelect(selectedPath) {
+      tilePageSelect.innerHTML = "";
+      const pages = docEntries.filter(function (d) { return /\.html?$/i.test(d.name); });
+      pages.forEach(function (d) {
+        const opt = document.createElement("option");
+        opt.value = d.path;
+        opt.textContent = d.name;
+        tilePageSelect.appendChild(opt);
+      });
+      if (selectedPath && !pages.some(function (d) { return d.path === selectedPath; })) {
+        const opt = document.createElement("option");
+        opt.value = selectedPath;
+        opt.textContent = selectedPath + " (aktuell, nicht im Sync gefunden)";
+        tilePageSelect.appendChild(opt);
+      }
+      if (!tilePageSelect.options.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "— Noch keine HTML-Datei gesynct —";
+        tilePageSelect.appendChild(opt);
+      }
+      if (selectedPath) tilePageSelect.value = selectedPath;
+    }
+
     function populateDocSelect(selectedPath) {
       tileDocSelect.innerHTML = "";
       const seen = new Set();
@@ -1672,6 +1713,7 @@
       typeDocFields.hidden = t !== "document";
       typeLinkFields.hidden = t !== "link";
       typeGalleryFields.hidden = t !== "gallery";
+      typePageFields.hidden = t !== "page";
       typeSectionFields.hidden = t !== "section";
       if (t === "section") {
         inlineNewSection.hidden = tileSectionTarget.value !== "__new__";
@@ -1691,6 +1733,7 @@
       populateDocSelect(existing && existing.type === "document" ? existing.file : "");
       tileUrlInput.value = existing && existing.type === "link" ? (existing.url || "") : "";
       tileNewTabCb.checked = existing && existing.type === "link" ? Boolean(existing.newTab) : false;
+      populatePageSelect(existing && existing.type === "page" ? existing.file : "");
       tileImagesInput.value = existing && existing.type === "gallery" ? (existing.images || []).join("\n") : "";
       populateSectionTargetSelect(existing && existing.type === "section" ? existing.target : "");
       inlineSecTitle.value = "";
@@ -1763,6 +1806,13 @@
         }
         nextTile.file = fileVal;
         nextTile.viewerTitle = label;
+      } else if (type === "page") {
+        const pageVal = tilePageSelect.value;
+        if (!pageVal) {
+          alert("Bitte eine HTML-Datei auswählen.");
+          return;
+        }
+        nextTile.file = pageVal;
       } else if (type === "gallery") {
         const parsed = parseGalleryInput(tileImagesInput.value);
         if (parsed.invalid.length) {
