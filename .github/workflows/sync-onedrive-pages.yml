@@ -16,6 +16,9 @@ concurrency:
   group: "pages"
   cancel-in-progress: false
 
+env:
+  SITE_URL: https://signormeyer.github.io/tsvbergrheinfeld
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,136 +38,83 @@ jobs:
             --exclude='LICENSE*' \
             ./ _site/
 
+      # Schlägt der Sync fehl (z. B. abgelaufenes Token), bricht der Schritt NICHT ab,
+      # sondern meldet status=failed. Der nächste Schritt übernimmt dann den Live-Stand.
       - name: Sync PDFs from OneDrive into _site/docs
+        id: onedrive
         env:
           RCLONE_CONFIG: ${{ secrets.RCLONE_CONFIG }}
           ONEDRIVE_SOURCE_PATH: ${{ vars.ONEDRIVE_SOURCE_PATH || 'onedrive:HandballNavigator' }}
           GH_SECRETS_PAT: ${{ secrets.GH_SECRETS_PAT }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          STATUS=ok
 
-          if [ -z "$RCLONE_CONFIG" ]; then
-            echo "::warning::Secret RCLONE_CONFIG ist noch nicht gesetzt. HTML-Dateien werden bereitgestellt, OneDrive-PDFs werden erst nach Einrichtung synchronisiert (siehe ONEDRIVE-SYNC.md)."
-            exit 0
+          if [ -z "${RCLONE_CONFIG:-}" ]; then
+            echo "::warning::Secret RCLONE_CONFIG ist noch nicht gesetzt. OneDrive-PDFs werden erst nach Einrichtung synchronisiert (siehe ONEDRIVE-SYNC.md)."
+            STATUS=unconfigured
+          else
+            RCLONE_CONF="${RUNNER_TEMP}/rclone.conf"
+            trap 'rm -f "$RCLONE_CONF"' EXIT
+
+            if ! { curl -fsSL -o "${RUNNER_TEMP}/rclone.deb" https://downloads.rclone.org/rclone-current-linux-amd64.deb \
+                   && sudo dpkg -i "${RUNNER_TEMP}/rclone.deb" >/dev/null \
+                   && python3 .github/scripts/write_rclone_conf.py "$RCLONE_CONF"; }; then
+              echo "::error::rclone konnte nicht eingerichtet werden (Download oder RCLONE_CONFIG fehlerhaft)."
+              STATUS=failed
+            else
+              HASH_BEFORE="$(sha256sum "$RCLONE_CONF" | awk '{print $1}')"
+
+              if rclone copy "$ONEDRIVE_SOURCE_PATH" "_site/docs" \
+                  --config "$RCLONE_CONF" \
+                  --include "*.pdf" \
+                  --include "*.PDF" \
+                  --max-size 100M \
+                  --transfers 4 \
+                  --checkers 8 \
+                  --retries 3 \
+                  --stats-one-line \
+                  -v; then
+                echo "Synchronisierte PDFs in _site/docs:"
+                ls -lh _site/docs
+              else
+                echo "::error::OneDrive-Sync fehlgeschlagen. Vermutlich ist die OneDrive-Anmeldung abgelaufen – siehe README, Abschnitt „Wartung der Sync-Verbindung“."
+                STATUS=failed
+              fi
+
+              HASH_AFTER="$(sha256sum "$RCLONE_CONF" | awk '{print $1}')"
+              if [ -n "${GH_SECRETS_PAT:-}" ] && [ "$HASH_BEFORE" != "$HASH_AFTER" ]; then
+                echo "OneDrive-Token wurde erneuert – aktualisiere Secret RCLONE_CONFIG..."
+                GH_TOKEN="$GH_SECRETS_PAT" gh secret set RCLONE_CONFIG --repo "${{ github.repository }}" < "$RCLONE_CONF" \
+                  || echo "::warning::Secret RCLONE_CONFIG konnte nicht aktualisiert werden (GH_SECRETS_PAT abgelaufen?)."
+              fi
+            fi
           fi
 
-          curl -fsSL -o /tmp/rclone.deb https://downloads.rclone.org/rclone-current-linux-amd64.deb
-          sudo dpkg -i /tmp/rclone.deb
-          rm -f /tmp/rclone.deb
+          echo "OneDrive-Status: $STATUS"
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
 
-          RCLONE_CONF="${RUNNER_TEMP}/rclone.conf"
-          trap 'rm -f "$RCLONE_CONF"' EXIT
-
-          python3 - "$RCLONE_CONF" <<'PY'
-          import base64, os, sys
-
-          out_path = sys.argv[1]
-          raw = os.environ["RCLONE_CONFIG"].strip()
-          if "[" in raw:
-              data = raw.encode("utf-8")
-              if not data.endswith(b"\n"):
-                  data += b"\n"
-          else:
-              data = base64.b64decode(raw, validate=True)
-
-          with open(out_path, "wb") as f:
-              f.write(data)
-          os.chmod(out_path, 0o600)
-          PY
-
-          HASH_BEFORE="$(sha256sum "$RCLONE_CONF" | awk '{print $1}')"
-
-          rclone copy "$ONEDRIVE_SOURCE_PATH" "_site/docs" \
-            --config "$RCLONE_CONF" \
-            --include "*.pdf" \
-            --include "*.PDF" \
-            --max-size 100M \
-            --transfers 4 \
-            --checkers 8 \
-            --stats-one-line \
-            -v
-
-          echo "Synchronisierte PDFs in _site/docs:"
-          ls -lh _site/docs
-
-          HASH_AFTER="$(sha256sum "$RCLONE_CONF" | awk '{print $1}')"
-          if [ -n "$GH_SECRETS_PAT" ] && [ "$HASH_BEFORE" != "$HASH_AFTER" ]; then
-            echo "OneDrive-Token wurde erneuert – aktualisiere Secret RCLONE_CONFIG..."
-            GH_TOKEN="$GH_SECRETS_PAT" gh secret set RCLONE_CONFIG --repo "${{ github.repository }}" < "$RCLONE_CONF"
-          fi
+      - name: Fall back to currently published PDFs
+        if: steps.onedrive.outputs.status != 'ok'
+        run: |
+          python3 .github/scripts/fallback_live_docs.py \
+            "$SITE_URL" _site/docs "${RUNNER_TEMP}/live-files.json" "${{ steps.onedrive.outputs.status }}"
 
       - name: Merge uploads, generate files.json & write summary
-        run: |
-          python3 - <<'PY'
-          import datetime, json, os, shutil, urllib.parse
+        env:
+          DOCS_DIR: _site/docs
+          UPLOADS_DIR: uploads
+          BASE_URL: ${{ env.SITE_URL }}
+          ONEDRIVE_STATUS: ${{ steps.onedrive.outputs.status }}
+          LIVE_MANIFEST: ${{ runner.temp }}/live-files.json
+        run: python3 .github/scripts/build_manifest.py
 
-          docs_dir = "_site/docs"
-          uploads_dir = "uploads"
-          base_url = "https://signormeyer.github.io/tsvbergrheinfeld"
-
-          sources = {}
-          if os.path.isdir(docs_dir):
-              for name in os.listdir(docs_dir):
-                  if name == "files.json":
-                      continue
-                  if os.path.isfile(os.path.join(docs_dir, name)):
-                      sources[name] = "onedrive"
-
-          if os.path.isdir(uploads_dir):
-              for name in os.listdir(uploads_dir):
-                  src = os.path.join(uploads_dir, name)
-                  if os.path.isfile(src):
-                      shutil.copy2(src, os.path.join(docs_dir, name))
-                      sources[name] = "upload"
-
-          files = []
-          for name in sorted(sources.keys(), key=lambda s: s.lower()):
-              full = os.path.join(docs_dir, name)
-              if os.path.isfile(full):
-                  files.append({
-                      "name": name,
-                      "path": f"docs/{name}",
-                      "size": os.path.getsize(full),
-                      "source": sources[name],
-                  })
-
-          manifest = {
-              "generatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "files": files,
-          }
-          with open(os.path.join(docs_dir, "files.json"), "w", encoding="utf-8") as f:
-              json.dump(manifest, f, ensure_ascii=False, indent=2)
-              f.write("\n")
-
-          def fmt_size(n):
-              if n < 1024:
-                  return f"{n} B"
-              if n < 1024 * 1024:
-                  return f"{n / 1024:.1f} KB"
-              return f"{n / (1024 * 1024):.1f} MB"
-
-          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
-          if summary_path:
-              lines = [
-                  "## Synchronisierte Dokumente (`docs/`)",
-                  "",
-                  f"Insgesamt **{len(files)}** Datei(en):",
-                  "",
-                  "| Dateiname | Größe | Quelle | Direktlink |",
-                  "| :--- | ---: | :--- | :--- |",
-              ]
-              for item in files:
-                  name = item["name"]
-                  src_label = "Admin-Upload" if item["source"] == "upload" else "OneDrive-Sync"
-                  if name.lower().endswith(".pdf"):
-                      title = name[:-4]
-                      link = f"{base_url}/viewer.html?file={urllib.parse.quote(item['path'])}&title={urllib.parse.quote(title)}"
-                  else:
-                      link = f"{base_url}/docs/{urllib.parse.quote(name)}"
-                  lines.append(f"| `{name}` | {fmt_size(item['size'])} | {src_label} | [Öffnen]({link}) |")
-              with open(summary_path, "a", encoding="utf-8") as sf:
-                  sf.write("\n".join(lines) + "\n")
-          PY
+      - name: Keep manifest for the sync log
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-manifest
+          path: _site/docs/files.json
+          retention-days: 3
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -184,3 +134,50 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # Schreibt SYNC-PROTOKOLL.md und committet nur bei Änderungen oder als wöchentliches
+  # Lebenszeichen. Commits mit GITHUB_TOKEN lösen keinen neuen Workflow-Lauf aus.
+  sync-log:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: docs-manifest
+          path: ${{ runner.temp }}/manifest
+
+      - name: Update sync log & commit
+        env:
+          HEARTBEAT_DAYS: "7"
+        run: |
+          set -euo pipefail
+          MSG_FILE="${RUNNER_TEMP}/commit-msg.txt"
+          python3 .github/scripts/update_sync_log.py \
+            "${RUNNER_TEMP}/manifest/files.json" SYNC-PROTOKOLL.md "$HEARTBEAT_DAYS" "$MSG_FILE"
+
+          if [ ! -s "$MSG_FILE" ]; then
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SYNC-PROTOKOLL.md
+          git commit -q -F "$MSG_FILE"
+
+          for attempt in 1 2 3; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then
+              echo "Sync-Protokoll committet."
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "::warning::Sync-Protokoll konnte nicht gepusht werden."
+          exit 1

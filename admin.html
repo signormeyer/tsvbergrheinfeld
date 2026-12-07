@@ -474,7 +474,8 @@
         <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub-Token erstellen</a>
         (Repository access: nur <strong>tsvbergrheinfeld</strong>)
       </li>
-      <li>Unter <em>Repository permissions</em>: <strong>Contents → Read and write</strong> wählen</li>
+      <li>Unter <em>Repository permissions</em>: <strong>Contents → Read and write</strong> wählen
+        (für den Knopf „Sync jetzt starten“ zusätzlich <strong>Actions → Read and write</strong>)</li>
       <li>Erzeugtes Token hier einfügen und anmelden</li>
     </ol>
     <form id="login-form">
@@ -588,6 +589,19 @@
 
     <!-- TAB 3: DOCS -->
     <section id="tab-docs" hidden>
+      <div class="card">
+        <div class="row-between" style="margin-bottom: 8px;">
+          <h3 style="margin: 0;">OneDrive-Synchronisation</h3>
+          <button id="sync-now-btn" class="btn btn-primary btn-sm" type="button">Sync jetzt starten</button>
+        </div>
+        <p class="muted" style="margin-top: 0;">
+          Läuft automatisch alle 30 Minuten. Mit „Sync jetzt starten“ werden die PDFs sofort aus OneDrive geholt und
+          veröffentlicht. Ist der automatische Sync von GitHub pausiert worden, wird er dabei wieder eingeschaltet.
+        </p>
+        <p id="sync-onedrive-status" class="muted" style="margin: 0 0 4px 0; font-weight: bold;"></p>
+        <p id="sync-run-status" class="muted" style="margin: 0;"></p>
+      </div>
+
       <div class="card">
         <h3>Dokument direkt ins Repo hochladen (landet in <code>docs/</code>)</h3>
         <p class="muted" style="margin-top: 0;">
@@ -747,6 +761,13 @@
     const UPLOADS_DIR = "uploads";
     const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
     const TOKEN_KEY = "tsv_admin_gh_token_v1";
+    const SYNC_WORKFLOW = "sync-onedrive-pages.yml";
+    const SYNC_WORKFLOW_API = "/repos/" + REPO_OWNER + "/" + REPO_NAME + "/actions/workflows/" + SYNC_WORKFLOW;
+    const SYNC_POLL_MS = 10000;
+    const SYNC_POLL_MAX_MS = 15 * 60 * 1000;
+    const ACTIONS_PERMISSION_HINT = "Für „Sync jetzt starten“ braucht das GitHub-Token zusätzlich die Berechtigung " +
+      "„Actions → Read and write“. Das lässt sich beim bestehenden Token unter github.com → Settings → Developer settings → " +
+      "Personal access tokens nachträglich ergänzen.";
 
     const loginView = document.getElementById("login-view");
     const appView = document.getElementById("app-view");
@@ -784,6 +805,9 @@
     const standaloneUploadBtn = document.getElementById("standalone-upload-btn");
     const refreshDocsBtn = document.getElementById("refresh-docs-btn");
     const docsList = document.getElementById("docs-list");
+    const syncNowBtn = document.getElementById("sync-now-btn");
+    const syncOnedriveStatus = document.getElementById("sync-onedrive-status");
+    const syncRunStatus = document.getElementById("sync-run-status");
 
     const tileModal = document.getElementById("tile-modal");
     const tileModalTitle = document.getElementById("tile-modal-title");
@@ -828,6 +852,8 @@
     let editingTileIndex = -1;
     let editingRoleId = "";
     let docEntries = [];
+    let docsOnedriveMeta = null;
+    let syncRunning = false;
 
     function showStatus(msg, kind, showActionsLink) {
       statusText.textContent = msg;
@@ -961,9 +987,10 @@
       const map = new Map();
 
       try {
-        const resp = await fetch("docs/files.json", { cache: "no-cache" });
+        const resp = await fetch("docs/files.json?t=" + Date.now(), { cache: "no-cache" });
         if (resp.ok) {
           const payload = await resp.json();
+          docsOnedriveMeta = payload.onedrive || { status: "unknown", lastSuccessAt: payload.generatedAt || null };
           (Array.isArray(payload.files) ? payload.files : []).forEach(function (item) {
             if (item && item.path) {
               map.set(item.path, {
@@ -1071,6 +1098,165 @@
         })
       });
       docEntries = docEntries.filter(function (d) { return d.path !== entry.path; });
+    }
+
+    // ---- OneDrive-Sync (GitHub Action manuell starten) ----
+
+    function formatDateTime(iso) {
+      const d = new Date(iso);
+      if (!iso || isNaN(d.getTime())) return "";
+      return d.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
+    }
+
+    function renderOnedriveStatus() {
+      const meta = docsOnedriveMeta;
+      const last = meta && meta.lastSuccessAt ? formatDateTime(meta.lastSuccessAt) : "";
+      const lastText = last ? " (letzter erfolgreicher Sync: " + last + ")" : "";
+      let text = "";
+      let color = "";
+      if (!meta) {
+        text = "Status der OneDrive-Verbindung unbekannt.";
+      } else if (meta.status === "ok") {
+        text = "✅ OneDrive-Verbindung funktioniert" + lastText + ".";
+        color = "#0f6d24";
+      } else if (meta.status === "failed") {
+        text = "⚠️ OneDrive-Verbindung fehlgeschlagen – es wird der zuletzt veröffentlichte Stand ausgeliefert" + lastText +
+          ". Verbindung am PC mit „rclone config reconnect“ erneuern (siehe README).";
+        color = "#b42318";
+      } else if (meta.status === "unconfigured") {
+        text = "⚠️ OneDrive-Sync ist nicht eingerichtet (Secret RCLONE_CONFIG fehlt).";
+        color = "#b42318";
+      } else {
+        text = "Status der OneDrive-Verbindung wird nach dem nächsten Sync-Lauf angezeigt.";
+      }
+      syncOnedriveStatus.textContent = text;
+      syncOnedriveStatus.style.color = color;
+    }
+
+    function describeRun(run) {
+      if (!run) return "Noch kein Sync-Lauf gefunden.";
+      const trigger = {
+        schedule: "automatisch",
+        workflow_dispatch: "manuell",
+        push: "nach Änderung"
+      }[run.event] || run.event;
+      const when = formatDateTime(run.created_at);
+      if (run.status !== "completed") {
+        return "⏳ Sync läuft gerade (" + trigger + ", gestartet " + when + ") …";
+      }
+      const result = {
+        success: "✅ erfolgreich",
+        failure: "❌ fehlgeschlagen",
+        cancelled: "abgebrochen",
+        timed_out: "❌ Zeitüberschreitung"
+      }[run.conclusion] || run.conclusion;
+      return "Letzter Lauf: " + result + " (" + trigger + ", " + when + ").";
+    }
+
+    function setRunStatus(text, url) {
+      syncRunStatus.textContent = text + " ";
+      if (url) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = "Details auf GitHub";
+        syncRunStatus.appendChild(a);
+      }
+    }
+
+    async function loadSyncStatus() {
+      renderOnedriveStatus();
+      if (syncRunning) return;
+      try {
+        const wf = await ghApi(SYNC_WORKFLOW_API);
+        const runs = await ghApi(SYNC_WORKFLOW_API + "/runs?per_page=1");
+        const run = runs && runs.workflow_runs ? runs.workflow_runs[0] : null;
+        let text = describeRun(run);
+        if (wf.state !== "active") {
+          text = "⚠️ Der automatische Sync ist bei GitHub pausiert. „Sync jetzt starten“ schaltet ihn wieder ein. " + text;
+        }
+        setRunStatus(text, run ? run.html_url : wf.html_url);
+      } catch (err) {
+        setRunStatus(err.status === 403 || err.status === 404
+          ? ACTIONS_PERMISSION_HINT
+          : "Status des Sync-Laufs konnte nicht geladen werden: " + err.message);
+      }
+    }
+
+    function sleep(ms) {
+      return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    }
+
+    async function listDispatchRunIds() {
+      const res = await ghApi(SYNC_WORKFLOW_API + "/runs?event=workflow_dispatch&per_page=10");
+      return (res && res.workflow_runs ? res.workflow_runs : []).map(function (r) { return r.id; });
+    }
+
+    async function waitForNewRun(knownIds) {
+      const deadline = Date.now() + SYNC_POLL_MAX_MS;
+      let run = null;
+      while (Date.now() < deadline) {
+        await sleep(SYNC_POLL_MS);
+        const res = await ghApi(SYNC_WORKFLOW_API + "/runs?event=workflow_dispatch&per_page=10");
+        const runs = res && res.workflow_runs ? res.workflow_runs : [];
+        run = runs.find(function (r) { return knownIds.indexOf(r.id) === -1; }) || run;
+        if (run) {
+          setRunStatus(describeRun(run), run.html_url);
+          if (run.status === "completed") return run;
+        } else {
+          setRunStatus("⏳ Sync ist angefordert und wartet auf einen freien GitHub-Runner …");
+        }
+      }
+      return run;
+    }
+
+    async function startSync() {
+      if (syncRunning) return;
+      syncRunning = true;
+      syncNowBtn.disabled = true;
+      syncNowBtn.textContent = "Sync läuft …";
+      try {
+        const wf = await ghApi(SYNC_WORKFLOW_API);
+        if (wf.state !== "active") {
+          await ghApi(SYNC_WORKFLOW_API + "/enable", { method: "PUT" });
+        }
+        const knownIds = await listDispatchRunIds();
+        await ghApi(SYNC_WORKFLOW_API + "/dispatches", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ref: "main" })
+        });
+        showStatus("Sync wurde gestartet. Das dauert meist 1–3 Minuten …", "info", true);
+
+        const run = await waitForNewRun(knownIds);
+        if (!run || run.status !== "completed") {
+          showStatus("Der Sync läuft noch. Das Ergebnis steht im Tab Actions auf GitHub.", "info", true);
+          return;
+        }
+        if (run.conclusion !== "success") {
+          showStatus("Der Sync ist fehlgeschlagen. Die bisherige Seite bleibt unverändert online. Details im Tab Actions.", "error", true);
+          return;
+        }
+        await fetchDocumentsCatalog();
+        renderDocsList();
+        if (docsOnedriveMeta && docsOnedriveMeta.status === "failed") {
+          showStatus("Seite wurde veröffentlicht, aber OneDrive war nicht erreichbar – es wird der bisherige Stand der PDFs ausgeliefert.", "error", true);
+        } else {
+          showStatus("Sync abgeschlossen und veröffentlicht.", "success", false);
+        }
+      } catch (err) {
+        if (err.status === 403 || err.status === 404) {
+          showStatus(ACTIONS_PERMISSION_HINT, "error", false);
+        } else {
+          showStatus("Sync konnte nicht gestartet werden: " + err.message, "error", true);
+        }
+      } finally {
+        syncRunning = false;
+        syncNowBtn.disabled = false;
+        syncNowBtn.textContent = "Sync jetzt starten";
+        renderOnedriveStatus();
+      }
     }
 
     function populateRoleSelect(selectEl, selectedRoleId) {
@@ -1724,7 +1910,10 @@
       await fetchDocumentsCatalog();
       renderDocsList();
       refreshDocsBtn.disabled = false;
+      loadSyncStatus();
     });
+
+    syncNowBtn.addEventListener("click", startSync);
 
     // Tabs switching
     document.querySelectorAll(".tab-btn").forEach(function (btn) {
@@ -1796,6 +1985,7 @@
       renderSectionEditor();
       renderRolesList();
       renderDocsList();
+      loadSyncStatus();
     }
 
     loginForm.addEventListener("submit", async function (event) {
