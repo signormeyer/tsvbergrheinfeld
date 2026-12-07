@@ -139,9 +139,8 @@
         {
           "id": "vb-mannschaftsfotos",
           "label": "Mannschaftsfotos",
-          "type": "link",
-          "url": "https://1drv.ms/f/c/A719BF133963DDC3/IgD4Pyv7PE2_Q7JKTEwVU-MkAYK7ekVjPWNcbDKgW5wNlgo?e=dlSzGe&web=1",
-          "newTab": true
+          "type": "page",
+          "file": "docs/HandbalNavigator-Mannschaftsfotos.html"
         },
         {
           "id": "vb-formulare",
