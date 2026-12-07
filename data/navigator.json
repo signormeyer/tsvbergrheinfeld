@@ -125,9 +125,8 @@
         {
           "id": "vb-spielcodes",
           "label": "Spielcodes",
-          "type": "link",
-          "url": "https://1drv.ms/f/c/A719BF133963DDC3/IgAUftAyaDpQRoN8kdGLhcfhAUZfzFyGEdJjDfKnYNr69ls?web=1",
-          "newTab": true
+          "type": "page",
+          "file": "docs/HandbalNavigator-Spielcodes.html"
         },
         {
           "id": "vb-abfragen",
