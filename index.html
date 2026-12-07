@@ -523,6 +523,11 @@
         }
         return encoded;
       }
+      if (tile.type === "gallery") {
+        return "galerie.html?section=" + encodeURIComponent(pageId)
+          + "&tile=" + encodeURIComponent(tile.id || "")
+          + "&back=" + encodeURIComponent(currentBack);
+      }
       if (tile.type === "link") {
         return String(tile.url || "#").trim();
       }

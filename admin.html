@@ -644,6 +644,7 @@
           <select id="tile-type" class="select">
             <option value="document">Dokument (PDF-Viewer / Datei)</option>
             <option value="link">Externer Link / E-Mail</option>
+            <option value="gallery">Bildergalerie (OneDrive-Bilder)</option>
             <option value="section">Unterbereich öffnen</option>
             <option value="placeholder">Platzhalter (nicht klickbar)</option>
           </select>
@@ -668,6 +669,18 @@
           </div>
           <div id="tile-upload-status" class="muted" style="margin-top: 6px;"></div>
         </div>
+      </div>
+
+      <!-- TYPE: GALLERY -->
+      <div id="type-gallery-fields" hidden>
+        <div class="field">
+          <label for="tile-images">Embed-Links der Bilder (ein Link pro Zeile)</label>
+          <textarea id="tile-images" class="input" rows="7" placeholder="https://1drv.ms/i/c/..."></textarea>
+        </div>
+        <p class="muted" style="margin-top: 0;">
+          In OneDrive pro Bild: <strong>Teilen → Einbetten</strong> und den Link (oder den ganzen Einbettungscode) hier einfügen.
+          Die Bilder werden direkt in die Seite geladen, dadurch öffnet sich auf dem Handy nicht die OneDrive-App.
+        </p>
       </div>
 
       <!-- TYPE: LINK -->
@@ -824,6 +837,8 @@
     const tileUploadBtn = document.getElementById("tile-upload-btn");
     const tileUploadStatus = document.getElementById("tile-upload-status");
     const tileUrlInput = document.getElementById("tile-url");
+    const typeGalleryFields = document.getElementById("type-gallery-fields");
+    const tileImagesInput = document.getElementById("tile-images");
     const tileNewTabCb = document.getElementById("tile-newtab");
     const tileSectionTarget = document.getElementById("tile-section-target");
     const inlineNewSection = document.getElementById("inline-new-section");
@@ -1324,6 +1339,7 @@
       const typeNames = {
         section: "Unterbereich",
         link: "Link",
+        gallery: "Bildergalerie",
         document: "Dokument",
         placeholder: "Platzhalter"
       };
@@ -1366,6 +1382,8 @@
           detail.textContent = tile.file || "";
         } else if (tile.type === "link") {
           detail.textContent = tile.url || "";
+        } else if (tile.type === "gallery") {
+          detail.textContent = (tile.images || []).length + " Bild(er)";
         } else {
           detail.textContent = tile.subtext || "folgt";
         }
@@ -1629,10 +1647,31 @@
       inlineNewSection.hidden = tileSectionTarget.value !== "__new__";
     }
 
+    // Nimmt Embed-Links oder ganze Einbettungscodes (<img src="..."> / <iframe src="...">), eine Zeile pro Bild.
+    function parseGalleryInput(text) {
+      const urls = [];
+      const invalid = [];
+      String(text || "").split(/\r?\n/).forEach(function (line) {
+        let val = line.trim();
+        if (!val) return;
+        const m = val.match(/src\s*=\s*["']([^"']+)["']/i);
+        if (m) val = m[1].replace(/&amp;/g, "&");
+        try {
+          const u = new URL(val);
+          if (u.protocol !== "https:") throw new Error("kein https");
+          if (urls.indexOf(u.href) === -1) urls.push(u.href);
+        } catch (_) {
+          invalid.push(line.trim());
+        }
+      });
+      return { urls: urls, invalid: invalid };
+    }
+
     function updateTileModalTypeFields() {
       const t = tileTypeSelect.value;
       typeDocFields.hidden = t !== "document";
       typeLinkFields.hidden = t !== "link";
+      typeGalleryFields.hidden = t !== "gallery";
       typeSectionFields.hidden = t !== "section";
       if (t === "section") {
         inlineNewSection.hidden = tileSectionTarget.value !== "__new__";
@@ -1652,6 +1691,7 @@
       populateDocSelect(existing && existing.type === "document" ? existing.file : "");
       tileUrlInput.value = existing && existing.type === "link" ? (existing.url || "") : "";
       tileNewTabCb.checked = existing && existing.type === "link" ? Boolean(existing.newTab) : false;
+      tileImagesInput.value = existing && existing.type === "gallery" ? (existing.images || []).join("\n") : "";
       populateSectionTargetSelect(existing && existing.type === "section" ? existing.target : "");
       inlineSecTitle.value = "";
       inlineSecDesc.value = "";
@@ -1723,6 +1763,17 @@
         }
         nextTile.file = fileVal;
         nextTile.viewerTitle = label;
+      } else if (type === "gallery") {
+        const parsed = parseGalleryInput(tileImagesInput.value);
+        if (parsed.invalid.length) {
+          alert("Diese Zeilen sind keine gültigen https-Links:\n\n" + parsed.invalid.join("\n"));
+          return;
+        }
+        if (!parsed.urls.length) {
+          alert("Bitte mindestens einen Embed-Link angeben.");
+          return;
+        }
+        nextTile.images = parsed.urls;
       } else if (type === "link") {
         const urlVal = tileUrlInput.value.trim();
         if (!urlVal) {
