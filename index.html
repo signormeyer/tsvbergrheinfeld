@@ -540,6 +540,83 @@
       return "#";
     }
 
+    function isRoleIdUnlocked(roleId, extraRoleIds) {
+      if (!roleId) return true;
+      if (extraRoleIds && extraRoleIds.has(roleId)) return true;
+      const role = roleMap.get(roleId);
+      return !role || window.NavigatorAuth.isRoleUnlocked(role);
+    }
+
+    // Bereiche, die von der Startseite aus über freigeschaltete Kacheln erreichbar sind.
+    // extraRoleIds: Rollen, die zusätzlich als freigeschaltet gelten sollen.
+    function reachableSections(extraRoleIds) {
+      const ok = function (roleId) { return isRoleIdUnlocked(roleId, extraRoleIds); };
+      const seen = new Set();
+      const queue = ["home"];
+      while (queue.length) {
+        const id = queue.shift();
+        const sec = config.sections[id];
+        if (!sec || seen.has(id) || !ok(sec.role)) continue;
+        seen.add(id);
+        (Array.isArray(sec.tiles) ? sec.tiles : []).forEach(function (t) {
+          if (t && t.type === "section" && t.target && ok(t.role)) queue.push(t.target);
+        });
+      }
+      return seen;
+    }
+
+    // Welche Rollen fehlen, um diesen Bereich zu sehen? Ein Bereich ist nur sichtbar, wenn
+    // er über freigeschaltete Kacheln erreichbar ist – auch beim direkten Aufruf per Link.
+    function getMissingRoles(id, section) {
+      const allIds = Array.from(roleMap.keys());
+      const lockedIds = allIds.filter(function (r) { return !isRoleIdUnlocked(r); });
+      const toRoles = function (ids) { return ids.map(function (r) { return roleMap.get(r); }); };
+
+      if (reachableSections(null).has(id)) return [];
+
+      if (!reachableSections(new Set(allIds)).has(id)) {
+        // Bereich ist nirgends verlinkt: nur seine eigene Rolle zählt.
+        return section.role && !isRoleIdUnlocked(section.role) && roleMap.has(section.role)
+          ? toRoles([section.role]) : [];
+      }
+
+      const single = lockedIds.filter(function (r) { return reachableSections(new Set([r])).has(id); });
+      if (single.length) return toRoles(single);
+
+      // Mehrere Passwörter nacheinander nötig: zuerst eines, das den Weg weiter öffnet.
+      const before = reachableSections(null).size;
+      const progress = lockedIds.filter(function (r) { return reachableSections(new Set([r])).size > before; });
+      return toRoles(progress.length ? progress : lockedIds);
+    }
+
+    function hideLock() {
+      lockCard.hidden = true;
+      lockCard.querySelectorAll(".lock-extra").forEach(function (b) { b.remove(); });
+    }
+
+    function showLock(section, roles) {
+      hideLock();
+      lockCard.hidden = false;
+      lockTitleEl.textContent = "🔒 " + (section.title || "Geschützter Bereich");
+      const names = roles.map(function (r) { return "„" + (r.name || r.id) + "“"; });
+      lockDescEl.textContent = "Für diesen Bereich wird das Passwort der Rolle " + names.join(" oder ") + " benötigt.";
+
+      const multi = roles.length > 1;
+      roles.forEach(function (role, idx) {
+        const btn = idx === 0 ? lockUnlockBtn : lockUnlockBtn.cloneNode(false);
+        if (idx > 0) {
+          btn.removeAttribute("id");
+          btn.classList.add("lock-extra");
+          btn.style.marginLeft = "8px";
+          lockUnlockBtn.parentNode.appendChild(btn);
+        }
+        btn.textContent = multi ? "🔒 " + (role.name || role.id) : "🔒 Passwort eingeben";
+        btn.onclick = function () { openRoleModal(role, renderPage); };
+      });
+
+      if (!multi) openRoleModal(roles[0], renderPage);
+    }
+
     function getEffectiveRoleId(tile) {
       if (tile.role) return tile.role;
       if (tile.type === "section" && config && config.sections && config.sections[tile.target]) {
@@ -664,19 +741,13 @@
       gridEl.className = cols === 1 ? "grid cols-1" : "grid";
       gridEl.innerHTML = "";
 
-      const sectionRole = section.role ? roleMap.get(section.role) : null;
-      if (sectionRole && !window.NavigatorAuth.isRoleUnlocked(sectionRole)) {
-        lockCard.hidden = false;
-        lockTitleEl.textContent = "🔒 " + (section.title || "Geschützter Bereich");
-        lockDescEl.textContent = 'Für diesen Bereich wird das Passwort der Rolle „' + (sectionRole.name || sectionRole.id) + '“ benötigt.';
-        lockUnlockBtn.onclick = function () {
-          openRoleModal(sectionRole, renderPage);
-        };
-        openRoleModal(sectionRole, renderPage);
+      const requiredRoles = getMissingRoles(pageId, section);
+      if (requiredRoles.length) {
+        showLock(section, requiredRoles);
         return;
       }
 
-      lockCard.hidden = true;
+      hideLock();
       const tiles = Array.isArray(section.tiles) ? section.tiles : [];
       tiles.forEach(function (tile) {
         gridEl.appendChild(renderTile(tile));
