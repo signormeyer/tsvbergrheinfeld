@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>OneDrive wird geöffnet – TSV Bergrheinfeld</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f2f5f9;
+    color: #003571;
+    display: flex;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+  }
+  .card {
+    background: white;
+    border-radius: 15px;
+    border-bottom: 4px solid #14A537;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    padding: 22px;
+    max-width: 440px;
+    width: 100%;
+    text-align: center;
+  }
+  h1 { font-size: 20px; margin: 0 0 10px 0; }
+  p { font-size: 14px; line-height: 1.5; color: #4b5d73; margin: 8px 0; }
+  .btn {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 0;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn-primary { background: #14A537; color: white; }
+  .btn-secondary { background: #e6f0fc; color: #003571; }
+  #fallback[hidden], #error[hidden] { display: none; }
+  #copy-status { font-weight: bold; color: #0f6d24; min-height: 1.5em; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="main">
+    <h1>OneDrive wird im Browser geöffnet …</h1>
+    <p>Einen Moment bitte.</p>
+  </div>
+
+  <div id="fallback" hidden>
+    <p>Hat sich trotzdem die OneDrive-App geöffnet oder erscheint eine Anmeldung?
+      Dann den Link kopieren und in die Adresszeile des Browsers einfügen.</p>
+    <button id="copy-btn" class="btn btn-primary" type="button">Link kopieren</button>
+    <a id="open-link" class="btn btn-secondary" href="#">Erneut versuchen</a>
+    <p id="copy-status"></p>
+  </div>
+
+  <div id="error" hidden>
+    <h1>Ungültiger Link</h1>
+    <p>Dieser Link kann hier nicht geöffnet werden.</p>
+    <a class="btn btn-secondary" href="index.html">Zur Startseite</a>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Handys öffnen OneDrive-Links in der OneDrive-App, wenn man direkt darauf tippt.
+  // Eine Weiterleitung per JavaScript (ohne Antippen) bleibt in der Regel im Browser.
+  // Nur OneDrive-/SharePoint-Adressen sind erlaubt, damit die Seite nicht als
+  // beliebige Weiterleitung missbraucht werden kann.
+  const ALLOWED_HOSTS = [
+    /^1drv\.ms$/i,
+    /^onedrive\.live\.com$/i,
+    /^photos\.onedrive\.com$/i,
+    /^my\.microsoftpersonalcontent\.com$/i,
+    /^[a-z0-9-]+(-my)?\.sharepoint\.com$/i
+  ];
+  const REDIRECT_DELAY_MS = 600;
+
+  const params = new URLSearchParams(window.location.search);
+  let target = null;
+  try {
+    target = new URL(params.get("url") || "");
+  } catch (_) {}
+
+  const valid = target && target.protocol === "https:" &&
+    ALLOWED_HOSTS.some(function (re) { return re.test(target.hostname); });
+
+  if (!valid) {
+    document.getElementById("main").hidden = true;
+    document.getElementById("error").hidden = false;
+    return;
+  }
+
+  const url = target.href;
+  document.getElementById("open-link").href = url;
+
+  document.getElementById("copy-btn").addEventListener("click", async function () {
+    const status = document.getElementById("copy-status");
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent = "Link kopiert ✓";
+    } catch (_) {
+      window.prompt("Link kopieren:", url);
+    }
+  });
+
+  setTimeout(function () {
+    document.getElementById("fallback").hidden = false;
+    window.location.replace(url);
+  }, REDIRECT_DELAY_MS);
+})();
+</script>
+</body>
+</html>

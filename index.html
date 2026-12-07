@@ -524,9 +524,21 @@
         return encoded;
       }
       if (tile.type === "link") {
-        return String(tile.url || "#").trim();
+        const url = String(tile.url || "#").trim();
+        return isOneDriveUrl(url) ? "extern.html?url=" + encodeURIComponent(url) : url;
       }
       return "#";
+    }
+
+    // OneDrive-Links laufen über extern.html, damit Handys sie nicht in der OneDrive-App öffnen.
+    function isOneDriveUrl(url) {
+      try {
+        const host = new URL(url).hostname.toLowerCase();
+        return host === "1drv.ms" || host === "onedrive.live.com" || host === "photos.onedrive.com" ||
+          host === "my.microsoftpersonalcontent.com" || /\.sharepoint\.com$/.test(host);
+      } catch (_) {
+        return false;
+      }
     }
 
     function getEffectiveRoleId(tile) {
